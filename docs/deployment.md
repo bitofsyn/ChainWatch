@@ -20,7 +20,7 @@ flowchart LR
 
 ### 최초 1회 설정
 
-1. **PostgreSQL 준비**: [Neon](https://neon.tech) 등 무료 PostgreSQL을 만들고 접속 정보를 확인합니다. JDBC URL 형식은 `jdbc:postgresql://<host>/<db>?sslmode=require`입니다.
+1. **PostgreSQL 준비**: [Neon](https://neon.com) 등 기간 제한이 없는 무료 PostgreSQL을 만들고 접속 정보를 확인합니다(아래 "운영 DB 선택과 교체" 참고). JDBC URL 형식은 `jdbc:postgresql://<host>/<db>?sslmode=require`입니다.
 2. **Render 서비스 생성**: Render 대시보드 → New → Blueprint에서 이 저장소를 선택하면 `render.yaml`대로 서비스가 만들어집니다. 생성 화면에서 `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `CHAINWATCH_ADMIN_PASSWORD`, `CHAINWATCH_ANALYST_PASSWORD`(둘 다 `{noop}비밀번호` 형식)를 입력합니다.
 3. **Deploy Hook 복사**: Render 서비스 → Settings → Deploy Hook의 URL을 복사합니다.
 4. **Cloudflare API 토큰 발급**: Cloudflare 대시보드 → My Profile → API Tokens에서 "Edit Cloudflare Workers" 템플릿으로 토큰을 만듭니다.
@@ -36,6 +36,36 @@ flowchart LR
 `CLOUDFLARE_ACCOUNT_ID`가 없으면 프런트엔드 배포를, `BACKEND_URL`이 없으면 백엔드 배포를 건너뜁니다. 설정을 마친 뒤 Actions → CD → Run workflow로 첫 배포를 실행합니다.
 
 백엔드 배포는 Deploy Hook으로 요청한 뒤 `BACKEND_URL/api/health`의 `commit`이 배포한 커밋과 같아질 때까지 최대 20분 기다립니다. 새 인스턴스가 뜨기 전에는 이전 버전이 응답하므로, 헬스 체크만으로 배포 완료를 판단하지 않습니다.
+
+### 운영 DB 선택과 교체
+
+Render의 무료 Postgres는 만든 지 30일이 지나면 만료되어 접속이 막히므로 상시 데모에는 쓰지 않습니다. 기간 제한이 없는 외부 PostgreSQL을 연결합니다. 아래는 2026년 11월 기준이며, 무료 플랜은 자주 바뀌니 각 서비스의 요금 페이지에서 다시 확인하세요.
+
+| 서비스 | 기간 제한 | 무료 용량 | 주의할 점 |
+|---|---|---|---|
+| [Neon](https://neon.com) (권장) | 없음 | 프로젝트당 1GB | 5분간 요청이 없으면 컴퓨트가 멈췄다가 다음 요청에 다시 켜집니다. 월 100 CU-시간(0.25 CU로 약 400시간) |
+| Supabase | 없음 | 500MB | 1주일간 활동이 없으면 프로젝트가 일시 정지되고 직접 복구해야 합니다 |
+| Aiven | 없음 | 1 CPU·1GB RAM | 리전을 고를 수 없고, 쓰지 않으면 꺼질 수 있습니다 |
+| Render Postgres (무료) | 30일 | 1GB | 만료 뒤에는 유료로 바꾸지 않으면 접속할 수 없습니다 |
+
+방문이 있을 때만 깨어나는 데모에는 Neon이 맞습니다. 백엔드가 잠들면 DB도 같이 멈추고, 오래 방문이 없어도 일시 정지나 만료가 없습니다.
+
+**Render Postgres에서 Neon으로 옮기는 절차**
+
+1. Neon에서 프로젝트를 만듭니다. 리전은 Render 백엔드와 같은 미국 서부(Oregon)로 고릅니다. 거래마다 DB를 여러 번 조회하므로 리전이 멀면 수집이 느려집니다.
+2. 접속 정보에서 풀링을 거치지 않는 직접 연결(Direct connection)을 고르고 JDBC 형식으로 바꿉니다: `jdbc:postgresql://<host>/<db>?sslmode=require`
+3. 데이터를 옮길지 정합니다.
+   - **옮기지 않는 경우**: 빈 DB로 시작합니다. 테이블은 기동할 때 자동으로 만들어지고, 관리자·분석가 계정은 환경변수의 비밀번호로 다시 만들어지며, 제재 주소는 기동 1분 뒤 동기화됩니다. 자동 수집은 DB에 저장되는 설정이라 관리자 화면(운영 설정 → 수집·알림)에서 다시 켜야 합니다.
+   - **옮기는 경우**: 서버 버전 이상의 `pg_dump`로 내려받아 복원합니다.
+
+     ```bash
+     pg_dump "<Render External Database URL>" --no-owner --no-privileges -Fc -f chainwatch.dump
+     pg_restore --no-owner --no-privileges -d "<Neon 연결 문자열>" chainwatch.dump
+     ```
+4. Render의 백엔드 서비스 → Environment에서 `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`를 새 값으로 바꾸고, 저장하면서 배포합니다.
+5. `/api/health`와 로그인, 대시보드를 확인한 뒤 Render의 예전 DB를 삭제합니다.
+
+**용량**: 수집한 거래는 지우지 않으므로 계속 늘어납니다(서버가 깨어 있는 1시간에 약 2만 건). 무료 용량 1GB에 가까워지면 오래된 거래를 정리해야 합니다.
 
 ### AI 분석 서버 켜기 (선택)
 
