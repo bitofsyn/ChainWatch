@@ -51,6 +51,8 @@ class EthereumWebSocketSubscriberTest {
         subscriber = subscriber(connector, 3);
         subscriber.start();
         waitUntil(() -> connects.get() == 1);
+        // 연결 직후에는 아직 구독이 붙지 않았을 수 있다. 구독자가 없을 때 보낸 알림은 버려지므로 기다린다.
+        waitUntil(heads::hasSubscribers);
 
         heads.onNext(newHead("0x2a"));
 
@@ -94,6 +96,7 @@ class EthereumWebSocketSubscriberTest {
         subscriber = subscriber(connector, 3);
         subscriber.start();
         waitUntil(() -> connects.get() == 1);
+        waitUntil(firstStream::hasSubscribers);
 
         firstStream.onError(new IOException("socket closed"));
 
