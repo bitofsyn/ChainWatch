@@ -6,9 +6,11 @@ import com.chainwatch.backend.collector.config.EthereumProperties;
 import com.chainwatch.backend.collector.metrics.CollectorMetrics;
 import com.chainwatch.backend.collector.service.BlockCollectionService;
 import com.chainwatch.backend.collector.util.BackoffRetryExecutor;
+import com.chainwatch.backend.collector.util.DuplicateCollection;
 import com.chainwatch.backend.collector.websocket.Web3jWebSocketConnector.WebSocketConnection;
 import io.reactivex.disposables.Disposable;
 import java.net.URI;
+import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -117,8 +119,15 @@ public class EthereumWebSocketSubscriber implements SmartLifecycle {
         try {
             blockCollectionService.collectUpTo(headNumber);
         } catch (RuntimeException exception) {
-            // DB 제약 위반 등 CollectorException 이외의 런타임 예외도 수집 스레드를 죽이지 않고
-            // 메트릭에 남긴다. 놓친 블록은 다음 newHead의 catch-up이 저장된 상태에서 복구한다.
+            // 다른 인스턴스가 같은 블록을 먼저 저장한 경합은 정상 상황이라 한 줄만 남긴다.
+            Optional<String> duplicate = DuplicateCollection.uniqueViolationMessage(exception);
+            if (duplicate.isPresent()) {
+                log.warn("[WARN] Collection triggered by newHead {} skipped: block already stored by another "
+                        + "instance ({})", headNumber, duplicate.get());
+                return;
+            }
+            // 그 밖의 런타임 예외도 수집 스레드를 죽이지 않고 메트릭에 남긴다.
+            // 놓친 블록은 다음 newHead의 catch-up이 저장된 상태에서 복구한다.
             metrics.incrementError();
             log.error("[ERROR] Collection triggered by newHead {} failed: {}", headNumber, exception.getMessage());
         }

@@ -4,7 +4,9 @@ import com.chainwatch.backend.collector.config.CollectionMode;
 import com.chainwatch.backend.collector.config.CollectorProperties;
 import com.chainwatch.backend.collector.metrics.CollectorMetrics;
 import com.chainwatch.backend.collector.service.BlockCollectionService;
+import com.chainwatch.backend.collector.util.DuplicateCollection;
 import com.chainwatch.backend.ops.service.OperationalSettingsService;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -48,8 +50,15 @@ public class BlockPollingScheduler {
                 log.debug("Polling cycle collected {} block(s)", collected);
             }
         } catch (RuntimeException exception) {
-            // CollectorException 외에도 DB 제약 위반(멀티 인스턴스 중복 수집 경합) 등 런타임 예외를
-            // 흡수해 에러 메트릭에 남기고, 다음 폴링 사이클이 저장된 상태에서 이어서 재시도하게 한다.
+            // 배포 중 옛·새 인스턴스가 같은 블록을 동시에 저장한 경합은 정상 상황이다. 블록은 롤백되고
+            // 다음 사이클이 저장된 위치부터 이어 가므로 오류로 세지 않고 한 줄만 남긴다.
+            Optional<String> duplicate = DuplicateCollection.uniqueViolationMessage(exception);
+            if (duplicate.isPresent()) {
+                log.warn("[WARN] Polling cycle skipped: block already stored by another instance, "
+                        + "resuming from saved state next cycle ({})", duplicate.get());
+                return;
+            }
+            // 그 밖의 런타임 예외도 흡수해 에러 메트릭에 남기고, 다음 폴링 사이클이 재시도하게 한다.
             metrics.incrementError();
             log.error("[ERROR] Polling cycle failed: {}", exception.getMessage(), exception);
         }
