@@ -2,6 +2,11 @@
   "name": "chainwatch",
   "main": "worker/index.js",
   "compatibility_date": "2026-11-06",
+  // AI 분석 서버(선택)의 상태 확인 주소. API 요청이 들어올 때 Worker가 이 주소를 불러 잠든 AI 서버를 깨운다.
+  // AI 서버를 쓰지 않으면 이 항목을 지우고, 다른 주소에 배포했다면 그 주소로 바꾼다.
+  "vars": {
+    "AI_HEALTH_URL": "https://chainwatch-ai-analysis.onrender.com/health"
+  },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

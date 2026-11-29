@@ -1,5 +1,6 @@
 package com.chainwatch.backend.analysis.service;
 
+import com.chainwatch.backend.analysis.client.AiAnalysisClient;
 import com.chainwatch.backend.analysis.config.AiAnalysisProperties;
 import com.chainwatch.backend.analysis.domain.AiAnalysisReport;
 import com.chainwatch.backend.analysis.domain.AnalysisStatus;
@@ -27,6 +28,9 @@ import org.springframework.stereotype.Component;
  * <p>실패(FAILED)는 자동 재시도하지 않는다 — poison 이벤트의 무한 재시도로 프로바이더 쿼터를
  * 소진하는 것을 막기 위함이며, 재분석은 이벤트 상세에서 수동 트리거한다. 프로세스 중단 등으로
  * PENDING에 머문 리포트만 stale-pending-minutes 경과 후 재제출한다.
+ *
+ * <p>AI 서버가 응답하지 않으면 그 주기는 아무것도 제출하지 않는다. 서버가 잠든 동안 이벤트를
+ * 하나씩 FAILED로 소진하지 않기 위함이다.
  */
 @Component
 public class AiAnalysisBacklogWorker {
@@ -41,14 +45,17 @@ public class AiAnalysisBacklogWorker {
     private final AiAnalysisReportRepository aiAnalysisReportRepository;
     private final AiAnalysisService aiAnalysisService;
     private final AsyncAiAnalysisRunner asyncAiAnalysisRunner;
+    private final AiAnalysisClient aiAnalysisClient;
 
     public AiAnalysisBacklogWorker(
             AiAnalysisProperties properties,
             DetectionEventRepository detectionEventRepository,
             AiAnalysisReportRepository aiAnalysisReportRepository,
             AiAnalysisService aiAnalysisService,
-            AsyncAiAnalysisRunner asyncAiAnalysisRunner
+            AsyncAiAnalysisRunner asyncAiAnalysisRunner,
+            AiAnalysisClient aiAnalysisClient
     ) {
+        this.aiAnalysisClient = aiAnalysisClient;
         this.properties = properties;
         this.detectionEventRepository = detectionEventRepository;
         this.aiAnalysisReportRepository = aiAnalysisReportRepository;
@@ -60,6 +67,10 @@ public class AiAnalysisBacklogWorker {
     public void drain() {
         AiAnalysisProperties.Worker worker = properties.worker();
         if (!properties.enabled() || worker == null || !worker.enabled()) {
+            return;
+        }
+        if (!aiAnalysisClient.isReachable()) {
+            log.info("[AI_WORKER] AI server is not reachable; skipping this tick without submitting events");
             return;
         }
         int submitted = submitPendingBacklog(worker.batchSize());

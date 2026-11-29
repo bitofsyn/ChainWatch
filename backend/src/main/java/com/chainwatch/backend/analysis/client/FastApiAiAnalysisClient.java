@@ -23,6 +23,9 @@ public class FastApiAiAnalysisClient implements AiAnalysisClient {
 
     static final String TOKEN_HEADER = "X-ChainWatch-AI-Token";
 
+    private static final Duration HEALTH_TIMEOUT = Duration.ofSeconds(5);
+    private static final String HEALTH_PATH = "/health";
+
     private final WebClient webClient;
     private final AiAnalysisProperties properties;
     private final ObjectMapper objectMapper;
@@ -69,6 +72,20 @@ public class FastApiAiAnalysisClient implements AiAnalysisClient {
                 response.provider(),
                 response.model()
         );
+    }
+
+    @Override
+    public boolean isReachable() {
+        try {
+            webClient.get()
+                    .uri(HEALTH_PATH)
+                    .retrieve()
+                    .toBodilessEntity()
+                    .block(HEALTH_TIMEOUT);
+            return true;
+        } catch (RuntimeException exception) {
+            return false;
+        }
     }
 
     /** 구조화 필드를 JSON 문자열로 직렬화한다. 비구조화 응답이거나 직렬화 실패 시 null. */

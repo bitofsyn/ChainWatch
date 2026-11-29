@@ -733,7 +733,7 @@ function OperatorActionSection({
               value={resolutionReason}
               maxLength={500}
               rows={2}
-              placeholder="예: 거래소 내부 이동으로 확인되어 정상 처리"
+              placeholder="예: 자사 지갑 간 내부 이동으로 확인되어 정상 처리"
               onChange={(evt) => setResolutionReason(evt.target.value)}
             />
           </label>

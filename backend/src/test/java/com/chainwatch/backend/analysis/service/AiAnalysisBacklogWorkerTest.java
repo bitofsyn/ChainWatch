@@ -7,6 +7,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.chainwatch.backend.analysis.client.AiAnalysisClient;
+import com.chainwatch.backend.analysis.client.AiAnalysisRequest;
+import com.chainwatch.backend.analysis.client.AiAnalysisResult;
 import com.chainwatch.backend.analysis.config.AiAnalysisProperties;
 import com.chainwatch.backend.analysis.domain.AiAnalysisReport;
 import com.chainwatch.backend.analysis.domain.AnalysisStatus;
@@ -97,11 +100,37 @@ class AiAnalysisBacklogWorkerTest {
         return event;
     }
 
+    /** AI 서버가 응답하지 않으면 이벤트를 제출하지 않는다 — 잠든 서버 때문에 FAILED로 소진하지 않는다. */
+    @Test
+    void skipsTickWithoutSubmittingWhenAiServerIsUnreachable() {
+        AiAnalysisBacklogWorker worker = worker(true, true, false);
+
+        worker.drain();
+
+        verifyNoInteractions(detectionEventRepository, aiAnalysisReportRepository,
+                aiAnalysisService, asyncAiAnalysisRunner);
+    }
+
     private AiAnalysisBacklogWorker worker(boolean aiEnabled, boolean workerEnabled) {
+        return worker(aiEnabled, workerEnabled, true);
+    }
+
+    private AiAnalysisBacklogWorker worker(boolean aiEnabled, boolean workerEnabled, boolean aiReachable) {
         AiAnalysisProperties properties = new AiAnalysisProperties(
                 aiEnabled, "", "", "", "/api/v1/analyze",
                 new AiAnalysisProperties.Worker(workerEnabled, 30_000, 3, 10), "");
+        AiAnalysisClient client = new AiAnalysisClient() {
+            @Override
+            public AiAnalysisResult analyze(AiAnalysisRequest request) {
+                throw new UnsupportedOperationException("워커는 분석을 직접 호출하지 않는다");
+            }
+
+            @Override
+            public boolean isReachable() {
+                return aiReachable;
+            }
+        };
         return new AiAnalysisBacklogWorker(properties, detectionEventRepository,
-                aiAnalysisReportRepository, aiAnalysisService, asyncAiAnalysisRunner);
+                aiAnalysisReportRepository, aiAnalysisService, asyncAiAnalysisRunner, client);
     }
 }

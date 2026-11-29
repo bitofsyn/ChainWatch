@@ -147,7 +147,7 @@ function ExclusionProposal({ event, onProposed }: { event: DetectionEventItem; o
         <div>
           <strong>탐지 기준에 반영하기</strong>
           <p className="cell-muted">
-            이 지갑({shortenAddress(event.walletAddress)})이 거래소 지갑이나 정기 지급 주소처럼 정상 활동이라면, 탐지
+            이 지갑({shortenAddress(event.walletAddress)})이 제휴사 지갑이나 정기 지급 주소처럼 정상 활동이라면, 탐지
             예외로 등록해 달라고 관리자에게 제안할 수 있습니다.
           </p>
         </div>
@@ -166,7 +166,7 @@ function ExclusionProposal({ event, onProposed }: { event: DetectionEventItem; o
             id={`exclusion-${event.id}`}
             value={reason}
             onChange={(evt) => setReason(evt.target.value)}
-            placeholder="예: 거래소 핫월렛으로 확인됨. 출금 배치로 수신자가 많음."
+            placeholder="예: 제휴 결제사 정산 지갑으로 확인됨. 출금 배치로 수신자가 많음."
             maxLength={500}
             rows={2}
             required

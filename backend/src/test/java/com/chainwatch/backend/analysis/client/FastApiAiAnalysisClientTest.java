@@ -39,6 +39,24 @@ class FastApiAiAnalysisClientTest {
         assertThat(captured.get().headers().containsKey(FastApiAiAnalysisClient.TOKEN_HEADER)).isFalse();
     }
 
+    @Test
+    void reportsReachableOnlyWhenHealthCheckSucceeds() {
+        assertThat(clientRespondingToHealthWith(HttpStatus.OK).isReachable()).isTrue();
+        assertThat(clientRespondingToHealthWith(HttpStatus.BAD_GATEWAY).isReachable()).isFalse();
+    }
+
+    private FastApiAiAnalysisClient clientRespondingToHealthWith(HttpStatus status) {
+        WebClient.Builder builder = WebClient.builder().exchangeFunction(request ->
+                Mono.just(ClientResponse.create(status)
+                        .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .body("{\"status\":\"UP\"}")
+                        .build()));
+        AiAnalysisProperties properties = new AiAnalysisProperties(
+                true, "", "", "http://ai.invalid", "/api/v1/analyze",
+                new AiAnalysisProperties.Worker(false, 30_000, 3, 10), "");
+        return new FastApiAiAnalysisClient(builder, properties, new ObjectMapper());
+    }
+
     private void analyzeWith(String token, AtomicReference<ClientRequest> captured) {
         WebClient.Builder builder = WebClient.builder().exchangeFunction(request -> {
             captured.set(request);

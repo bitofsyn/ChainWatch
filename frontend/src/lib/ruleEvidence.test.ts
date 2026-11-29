@@ -52,7 +52,7 @@ describe("resolveRuleEvidence — 룰별 알려진 키", () => {
       counterpartyAddress: "0xuser"
     })!;
 
-    expect(entryFor(entries, "direction").value).toBe("거래소 입금 (INBOUND)");
+    expect(entryFor(entries, "direction").value).toBe("자사 지갑 입금 (INBOUND)");
     expect(entryFor(entries, "matchedExchangeAddress").label).toBe("매칭 자사 지갑");
     expect(entryFor(entries, "counterpartyAddress").label).toBe("상대 주소");
   });

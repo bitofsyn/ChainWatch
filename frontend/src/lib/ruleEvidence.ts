@@ -18,8 +18,8 @@ export interface EvidenceEntry {
 }
 
 const DIRECTION_LABELS: Record<string, string> = {
-  INBOUND: "거래소 입금 (INBOUND)",
-  OUTBOUND: "거래소 출금 (OUTBOUND)"
+  INBOUND: "자사 지갑 입금 (INBOUND)",
+  OUTBOUND: "자사 지갑 출금 (OUTBOUND)"
 };
 
 const MATCHED_DIRECTION_LABELS: Record<string, string> = {
