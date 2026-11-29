@@ -41,6 +41,8 @@ Grafana(3000)·Prometheus(9090)·Kafka UI(8081)는 `--profile monitoring`을 추
 | `CHAINWATCH_ANALYST_PASSWORD` | 최초 분석가 계정(`analyst`) 비밀번호. 관리자 계정과 같은 규칙 | 개발용 기본값(`chainwatch`) |
 | `CHAINWATCH_DEMO_LOGIN_ENABLED` | 로그인 화면의 둘러보기(비밀번호 없는 조회자·분석가 데모 세션) 허용 | `true` |
 | `CHAINWATCH_EVENT_TRIAGE_ENABLED` / `CHAINWATCH_EVENT_EXPIRY_ENABLED` | 중간·낮은 위험도 이벤트 자동 정리(아래 분석가 업무 흐름 참고) | `true` |
+| `CHAINWATCH_TRANSACTION_RETENTION_ENABLED` | 오래된 거래 자동 정리. 탐지 이벤트에 연결된 거래는 지우지 않음 | `false` |
+| `CHAINWATCH_TRANSACTION_RETENTION_MAX_AGE_DAYS` / `CHAINWATCH_TRANSACTION_RETENTION_MAX_ROWS` | 정리 기준: 수집한 지 이 일수가 지난 거래, 또는 최근 이 건수 밖으로 밀려난 거래(`0`이면 그 기준은 쓰지 않음) | `7` / `0` |
 
 최초 계정은 사용자 테이블이 비어 있을 때 한 번만 만들어집니다. 자동 수집, 웹훅 알림, 최소 알림 위험 점수는 **운영 설정 → 수집·알림**에서 재시작 없이 변경할 수 있고 변경 내역은 감사 로그에 남습니다.
 

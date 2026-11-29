@@ -65,7 +65,12 @@ Render의 무료 Postgres는 만든 지 30일이 지나면 만료되어 접속�
 4. Render의 백엔드 서비스 → Environment에서 `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`를 새 값으로 바꾸고, 저장하면서 배포합니다.
 5. `/api/health`와 로그인, 대시보드를 확인한 뒤 Render의 예전 DB를 삭제합니다.
 
-**용량**: 수집한 거래는 지우지 않으므로 계속 늘어납니다(서버가 깨어 있는 1시간에 약 2만 건). 무료 용량 1GB에 가까워지면 오래된 거래를 정리해야 합니다.
+**용량**: 수집한 거래는 서버가 깨어 있는 1시간에 약 2만 건씩 쌓이고, 거래 1건은 인덱스를 포함해 약 625바이트를 씁니다(PostgreSQL 16에서 측정). 그대로 두면 1GB는 약 170만 건에서 가득 찹니다. 그래서 `render.yaml`은 오래된 거래 정리를 켜 둡니다.
+
+- 수집한 지 7일이 지났거나 최근 30만 건(약 190MB) 밖으로 밀려난 거래를 15분마다 최대 1만 건씩 지웁니다.
+- 탐지 이벤트에 연결된 거래는 조사 근거이므로 지우지 않습니다.
+- 지운 공간은 새 거래가 다시 쓰므로, 사용량이 줄어들기보다 더 늘지 않게 됩니다.
+- 기준은 `CHAINWATCH_TRANSACTION_RETENTION_MAX_AGE_DAYS`, `CHAINWATCH_TRANSACTION_RETENTION_MAX_ROWS`로 바꿉니다. 로컬 기본값은 꺼짐입니다.
 
 ### AI 분석 서버 켜기 (선택)
 
