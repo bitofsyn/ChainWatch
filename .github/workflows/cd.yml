@@ -189,6 +189,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
+      - name: Record running backend instance
+        id: before
+        env:
+          BACKEND_URL: ${{ vars.BACKEND_URL }}
+        run: |
+          # 같은 커밋을 다시 배포하면 commit만으로는 새 인스턴스인지 알 수 없으므로 지금 인스턴스의 시작 시각을 남긴다.
+          # 무료 인스턴스가 잠들어 있으면 이 요청이 깨운다(최대 약 2분). 응답이 없거나 startedAt이 없는
+          # 이전 버전이면 빈 값으로 두고, 아래 대기 단계는 commit만 비교한다.
+          started=""
+          for attempt in $(seq 1 8); do
+            response=$(curl --silent --max-time 15 "${BACKEND_URL}/api/health" || true)
+            if [ "$(jq -r '.status // empty' <<< "${response}" 2>/dev/null || true)" = "UP" ]; then
+              started=$(jq -r '.startedAt // empty' <<< "${response}" 2>/dev/null || true)
+              break
+            fi
+            sleep 10
+          done
+          echo "Running instance started at: ${started:-unknown}"
+          echo "started_at=${started}" >> "${GITHUB_OUTPUT}"
+
       - name: Request Render deploy
         env:
           RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
@@ -197,22 +217,26 @@ jobs:
           curl --fail-with-body --silent --show-error --request POST \
             "${RENDER_DEPLOY_HOOK_URL}&ref=${COMMIT_SHA}"
 
-      - name: Wait for new backend version
+      - name: Wait for new backend instance
         env:
           BACKEND_URL: ${{ vars.BACKEND_URL }}
           COMMIT_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          BEFORE_STARTED_AT: ${{ steps.before.outputs.started_at }}
         run: |
-          # 새 인스턴스가 뜨기 전에는 이전 버전이 응답하므로 헬스 체크만으로는 배포 완료를 알 수 없다.
-          # /api/health의 commit(Render가 넣는 RENDER_GIT_COMMIT)이 요청한 커밋과 같아질 때까지 기다린다.
+          # 새 인스턴스가 뜨기 전에는 이전 인스턴스가 응답하므로 헬스 체크만으로는 배포 완료를 알 수 없다.
+          # /api/health의 commit(Render가 넣는 RENDER_GIT_COMMIT)이 요청한 커밋과 같고, startedAt이 배포 요청
+          # 전과 달라질 때까지 기다린다. 같은 커밋 재배포(환경변수 변경 반영 등)도 새 인스턴스가 떠야 성공한다.
           # 무료 인스턴스는 빌드와 기동에 수 분이 걸린다. 15초 간격으로 최대 20분 대기.
           for attempt in $(seq 1 80); do
-            running=$(curl --silent --max-time 10 "${BACKEND_URL}/api/health" | jq -r '.commit // empty' 2>/dev/null || true)
-            if [ "${running}" = "${COMMIT_SHA}" ]; then
-              echo "Backend is running ${COMMIT_SHA}."
+            response=$(curl --silent --max-time 10 "${BACKEND_URL}/api/health" || true)
+            running=$(jq -r '.commit // empty' <<< "${response}" 2>/dev/null || true)
+            started=$(jq -r '.startedAt // empty' <<< "${response}" 2>/dev/null || true)
+            if [ "${running}" = "${COMMIT_SHA}" ] && { [ -z "${BEFORE_STARTED_AT}" ] || [ "${started}" != "${BEFORE_STARTED_AT}" ]; }; then
+              echo "Backend is running ${COMMIT_SHA} (instance started at ${started:-unknown})."
               exit 0
             fi
-            echo "Waiting for ${COMMIT_SHA} (running: ${running:-unknown})"
+            echo "Waiting for a new instance of ${COMMIT_SHA} (running: ${running:-unknown}, started: ${started:-unknown})"
             sleep 15
           done
-          echo "::error::Backend did not start running ${COMMIT_SHA} within 20 minutes."
+          echo "::error::No new backend instance running ${COMMIT_SHA} within 20 minutes. Check the deploy in the Render dashboard."
           exit 1

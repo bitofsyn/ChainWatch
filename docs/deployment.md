@@ -35,7 +35,9 @@ flowchart LR
 
 `CLOUDFLARE_ACCOUNT_ID`가 없으면 프런트엔드 배포를, `BACKEND_URL`이 없으면 백엔드 배포를 건너뜁니다. 설정을 마친 뒤 Actions → CD → Run workflow로 첫 배포를 실행합니다.
 
-백엔드 배포는 Deploy Hook으로 요청한 뒤 `BACKEND_URL/api/health`의 `commit`이 배포한 커밋과 같아질 때까지 최대 20분 기다립니다. 새 인스턴스가 뜨기 전에는 이전 버전이 응답하므로, 헬스 체크만으로 배포 완료를 판단하지 않습니다.
+백엔드 배포는 Deploy Hook으로 요청하기 전에 `BACKEND_URL/api/health`의 `startedAt`(지금 인스턴스가 시작된 시각)을 적어 둡니다. 그다음 `commit`이 배포한 커밋과 같고 `startedAt`이 적어 둔 값과 달라질 때까지 최대 20분 기다립니다. 새 인스턴스가 뜨기 전에는 이전 인스턴스가 응답하므로 헬스 체크만으로 배포 완료를 판단하지 않습니다. 같은 커밋을 다시 배포할 때(환경변수 변경을 반영할 때 등)도 새 인스턴스가 실제로 떠야 성공합니다. 새 인스턴스가 DB 접속 실패 등으로 뜨지 못하면 Render는 이전 인스턴스를 계속 돌리고, CD는 20분 뒤 실패로 끝납니다.
+
+Render 환경변수 화면에서 값을 저장해도 배포가 시작되지 않을 때가 있습니다. 저장한 뒤 Events에 "Deploy started"가 없으면 Manual Deploy → Deploy latest commit을 누르거나 Actions → CD → Run workflow로 다시 배포합니다.
 
 ### 운영 DB 선택과 교체
 

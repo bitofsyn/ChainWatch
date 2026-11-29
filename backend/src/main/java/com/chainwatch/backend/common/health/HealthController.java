@@ -1,7 +1,9 @@
 package com.chainwatch.backend.common.health;
 
+import java.lang.management.ManagementFactory;
 import java.time.Instant;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -17,8 +19,20 @@ public class HealthController {
      */
     private final String commit;
 
+    /**
+     * 이 프로세스가 시작된 시각. 같은 커밋을 다시 배포하면 commit만으로는 새 인스턴스인지 알 수 없으므로,
+     * CD는 배포 요청 전의 값과 달라질 때까지도 기다린다.
+     */
+    private final Instant startedAt;
+
+    @Autowired
     public HealthController(@Value("${RENDER_GIT_COMMIT:${CHAINWATCH_GIT_COMMIT:unknown}}") String commit) {
+        this(commit, Instant.ofEpochMilli(ManagementFactory.getRuntimeMXBean().getStartTime()));
+    }
+
+    HealthController(String commit, Instant startedAt) {
         this.commit = commit;
+        this.startedAt = startedAt;
     }
 
     @GetMapping("/health")
@@ -27,6 +41,7 @@ public class HealthController {
                 "service", "chainwatch-backend",
                 "status", "UP",
                 "commit", commit,
+                "startedAt", startedAt.toString(),
                 "timestamp", Instant.now().toString()
         );
     }
