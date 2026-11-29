@@ -1,13 +1,17 @@
 // Cloudflare Workers 진입점. 정적 자산은 그대로 제공하고 /api 요청만 백엔드로 전달한다.
 // 프런트엔드가 같은 출처의 /api를 호출하므로(nginx.conf와 동일한 구조) CORS 설정이 필요 없다.
+// 이 파일은 default export만 둔다. 이름 있는 export는 Workers가 엔트리포인트로 해석해 기동에 실패한다.
 
-import { wakeAiServer } from "./aiWake.js";
+import { WAKE_TARGETS_PATH, WAKING_MESSAGE, isWakingResponse, wakeTargets } from "./wake.js";
 
 export default {
-  async fetch(request, env, ctx) {
+  async fetch(request, env) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith("/api/")) {
       return env.ASSETS.fetch(request);
+    }
+    if (url.pathname === WAKE_TARGETS_PATH) {
+      return Response.json({ targets: wakeTargets(env) }, { headers: { "Cache-Control": "no-store" } });
     }
     if (!env.BACKEND_URL) {
       return Response.json(
@@ -16,18 +20,33 @@ export default {
       );
     }
 
-    wakeAiServer(env, ctx);
-
     const target = new URL(url.pathname + url.search, env.BACKEND_URL);
     const headers = new Headers(request.headers);
     headers.set("X-Forwarded-Host", url.host);
     headers.set("X-Forwarded-Proto", url.protocol.replace(":", ""));
 
-    return fetch(target, {
-      method: request.method,
-      headers,
-      body: request.body,
-      redirect: "manual",
-    });
+    let response;
+    try {
+      response = await fetch(target, {
+        method: request.method,
+        headers,
+        body: request.body,
+        redirect: "manual",
+      });
+    } catch {
+      return wakingResponse();
+    }
+    if (isWakingResponse(response)) {
+      // 챌린지 HTML 대신 프런트엔드가 읽을 수 있는 JSON으로 바꾼다. 프런트엔드는 이 응답을 받으면 서버를 깨운다.
+      return wakingResponse();
+    }
+    return response;
   },
 };
+
+function wakingResponse() {
+  return Response.json(
+    { message: WAKING_MESSAGE, waking: true },
+    { status: 503, headers: { "Retry-After": "30", "Cache-Control": "no-store" } },
+  );
+}

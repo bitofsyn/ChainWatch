@@ -33,6 +33,7 @@ import type {
 } from "./types";
 import { buildEventsQuery, type EventFilters } from "./lib/events";
 import { clearTokens, getAccessToken, getRefreshToken, setTokens } from "./lib/auth";
+import { suggestsSleepingServer, wakeServers } from "./lib/wake";
 
 export class ApiError extends Error {
   constructor(public status: number, public serverMessage: string | null = null) {
@@ -93,7 +94,17 @@ export async function requestJson<T>(url: string, init: RequestInit = {}): Promi
     if (token) {
       headers.set("Authorization", `Bearer ${token}`);
     }
-    return fetch(url, { ...init, headers });
+    try {
+      const response = await fetch(url, { ...init, headers });
+      if (suggestsSleepingServer(response.status)) {
+        void wakeServers();
+      }
+      return response;
+    } catch (cause) {
+      // 연결 자체가 실패해도 서버가 잠들었을 수 있다.
+      void wakeServers();
+      throw cause;
+    }
   };
 
   let response = await doFetch();
