@@ -8,6 +8,7 @@ import java.time.Duration;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -23,17 +24,35 @@ public class FastApiAiAnalysisClient implements AiAnalysisClient {
 
     static final String TOKEN_HEADER = "X-ChainWatch-AI-Token";
 
-    private static final Duration HEALTH_TIMEOUT = Duration.ofSeconds(5);
+    /**
+     * 상태 확인 제한 시간. 잠든 AI 서버는 호스팅(Render)이 곧바로 429로 답하고, 깨어 있는 서버는 1초 안에 답하므로
+     * 이 시간을 다 기다리는 경우는 백엔드가 막 기동했거나 AI 서버가 기동 중일 때뿐이다.
+     * 무료 인스턴스에서 막 뜬 JVM의 첫 HTTPS 요청은 5초를 넘겨, 기동 직후 첫 확인이 매번 실패하고 자동 분석이
+     * 한 주기(3분) 늦어졌다(2026-11-29 운영에서 두 번 재현: 요청이 3.5초 뒤 AI 서버에 도착). 스케줄러 스레드
+     * 3개 중 하나를 붙잡는 시간이므로 그 지연을 넉넉히 덮을 만큼만 둔다.
+     */
+    static final Duration HEALTH_TIMEOUT = Duration.ofSeconds(15);
     private static final String HEALTH_PATH = "/health";
 
     private final WebClient webClient;
     private final AiAnalysisProperties properties;
     private final ObjectMapper objectMapper;
+    private final Duration healthTimeout;
 
+    @Autowired
     public FastApiAiAnalysisClient(
             WebClient.Builder webClientBuilder,
             AiAnalysisProperties properties,
             ObjectMapper objectMapper
+    ) {
+        this(webClientBuilder, properties, objectMapper, HEALTH_TIMEOUT);
+    }
+
+    FastApiAiAnalysisClient(
+            WebClient.Builder webClientBuilder,
+            AiAnalysisProperties properties,
+            ObjectMapper objectMapper,
+            Duration healthTimeout
     ) {
         WebClient.Builder builder = webClientBuilder.baseUrl(properties.baseUrl());
         if (properties.apiToken() != null && !properties.apiToken().isBlank()) {
@@ -42,6 +61,7 @@ public class FastApiAiAnalysisClient implements AiAnalysisClient {
         this.webClient = builder.build();
         this.properties = properties;
         this.objectMapper = objectMapper;
+        this.healthTimeout = healthTimeout;
     }
 
     @Override
@@ -81,7 +101,7 @@ public class FastApiAiAnalysisClient implements AiAnalysisClient {
                     .uri(HEALTH_PATH)
                     .retrieve()
                     .toBodilessEntity()
-                    .block(HEALTH_TIMEOUT);
+                    .block(healthTimeout);
             return true;
         } catch (RuntimeException exception) {
             return false;
