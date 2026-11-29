@@ -59,6 +59,14 @@ services:
       # OFAC 제재 주소 목록을 기동 1분 뒤와 이후 24시간마다 공개 목록에서 동기화한다(제재 주소 탐지 룰의 기준).
       - key: CHAINWATCH_SANCTIONS_SYNC_ENABLED
         value: "true"
+      # 무료 DB 용량(1GB)을 넘지 않도록 오래된 거래를 15분마다 지운다: 수집한 지 7일이 지났거나
+      # 최근 30만 건 밖으로 밀려난 거래가 대상이고, 탐지 이벤트에 연결된 거래는 남긴다.
+      - key: CHAINWATCH_TRANSACTION_RETENTION_ENABLED
+        value: "true"
+      - key: CHAINWATCH_TRANSACTION_RETENTION_MAX_AGE_DAYS
+        value: "7"
+      - key: CHAINWATCH_TRANSACTION_RETENTION_MAX_ROWS
+        value: "300000"
       # 메인넷 수집은 무료 DB 용량을 빠르게 채우므로 기본은 꺼 둔다.
       - key: CHAINWATCH_COLLECTOR_ENABLED
         value: "false"

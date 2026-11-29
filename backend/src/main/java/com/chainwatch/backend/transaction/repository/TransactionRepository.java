@@ -21,6 +21,30 @@ public interface TransactionRepository
 
     long countByTimestampAfter(Instant threshold);
 
+    /** 가장 최근에 수집한 거래의 id. 거래가 없으면 null. */
+    @Query("select max(t.id) from Transaction t")
+    Long findMaxId();
+
+    /**
+     * 보관 정리 대상 id를 오래된 순으로 고른다: 수집 시각이 {@code ageCutoff} 이전이거나
+     * id가 {@code idCutoff} 이하이면서, 탐지 이벤트가 참조하지 않는 거래.
+     * 수집 시각이 없는 예전 행은 블록 시각으로 판단한다.
+     */
+    @Query("""
+            select t.id
+            from Transaction t
+            where (t.collectedAt < :ageCutoff
+                   or (t.collectedAt is null and t.timestamp < :ageCutoff)
+                   or t.id <= :idCutoff)
+              and not exists (select 1 from DetectionEvent e where e.transaction = t)
+            order by t.id
+            """)
+    List<Long> findExpiredUnreferencedIds(
+            @Param("ageCutoff") Instant ageCutoff,
+            @Param("idCutoff") long idCutoff,
+            Pageable pageable
+    );
+
     /**
      * 반열림 구간 [from, to)에 수집(저장)한 건수. KPI 창 비교(현재 5분 vs 직전 5분)에 사용한다.
      * 블록 시각이 아니라 수집 시각 기준이다 — 수집이 체인보다 몇 분 늦으면 블록 시각 기준으로는
