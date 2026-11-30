@@ -28,12 +28,14 @@ class Settings(BaseSettings):
 
     # Gemini (Google Generative Language API)
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-flash-latest"  # 고정 버전 모델은 신규 계정에서 차단될 수 있어 alias 기본
+    # 기본은 무료 티어 안정판(GA)이다. 예전 기본 alias gemini-flash-latest는 미리보기판 gemini-3-flash-preview를
+    # 가리켜 운영에서 503·30초 시간 초과가 잦았다(2026-11-29~30 분석 4건 중 3건 실패). 안정판을 가리키는 Flash alias는 없다.
+    # 고정 버전이 계정에서 막혀 404가 나도 곧바로 예비 모델로 넘어간다.
+    gemini_model: str = "gemini-3.8-flash"
     gemini_base_url: str = "https://generativelanguage.googleapis.com"
-    # 기본 모델이 과부하(503)·한도 초과(429)·미지원(404)이면 순서대로 시도할 예비 모델(쉼표 구분).
-    # 기본 alias(gemini-flash-latest)가 가리키는 gemini-3-flash-preview와 겹치지 않는 모델을 둔다.
-    # gemini-2.5-flash는 지원 종료로 이 계정에서 404만 돌려줘(2026-11-29 운영) 안정판 gemini-3.8-flash로 바꿨다.
-    gemini_fallback_models: str = "gemini-flash-lite-latest,gemini-3.8-flash"
+    # 기본 모델이 과부하(503)·한도 초과(429)·미지원(404)·시간 초과면 순서대로 시도할 예비 모델(쉼표 구분).
+    # 한도가 넉넉하고 운영에서 잘 답하던 lite를 먼저 두고, 자주 멈추던 미리보기판 alias는 마지막에 둔다.
+    gemini_fallback_models: str = "gemini-flash-lite-latest,gemini-flash-latest"
     # 모델 하나당 대기 시간. 과부하 모델이 응답 없이 붙잡고 있어도 예비 모델로 넘어가
     # 백엔드 요청 제한(120초) 안에 끝나도록 짧게 둔다(3개 모델 × 30초 = 90초).
     gemini_timeout_seconds: float = 30.0
