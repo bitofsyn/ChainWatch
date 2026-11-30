@@ -64,7 +64,7 @@ services:
       CHAINWATCH_AI_FALLBACK_CHAIN: ${CHAINWATCH_AI_FALLBACK_CHAIN:-claude,gemini,lmstudio,hermes}
       CHAINWATCH_AI_ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       CHAINWATCH_AI_GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      CHAINWATCH_AI_GEMINI_MODEL: ${CHAINWATCH_AI_GEMINI_MODEL:-gemini-3.8-flash}
+      CHAINWATCH_AI_GEMINI_MODEL: ${CHAINWATCH_AI_GEMINI_MODEL:-gemini-flash-lite-latest}
       # Opus adaptive thinking 여유(45s), 재시도는 프로바이더 폴백에 위임 → 최악 ~90s (백엔드 타임아웃 120s 내)
       CHAINWATCH_AI_HTTP_TIMEOUT_SECONDS: "45"
       CHAINWATCH_AI_RETRY_MAX_ATTEMPTS: "1"

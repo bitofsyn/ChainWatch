@@ -87,8 +87,8 @@ Backend (Spring) ──POST /api/v1/analyze──▶ AnalysisService
 | `CHAINWATCH_AI_ANTHROPIC_API_KEY` | (없음) | 미설정 시 `ANTHROPIC_API_KEY` 사용 |
 | `CHAINWATCH_AI_CLAUDE_MODEL` | `claude-opus-4-8` | Claude 모델 ID |
 | `CHAINWATCH_AI_GEMINI_API_KEY` | (없음) | 설정 시 Gemini 어댑터 활성화 |
-| `CHAINWATCH_AI_GEMINI_MODEL` | `gemini-3.8-flash` | Gemini 기본 모델 ID. 무료 티어 안정판(GA). `gemini-flash-latest` alias는 미리보기판(2026-11 기준 `gemini-3-flash-preview`)을 가리켜 과부하가 잦았다 |
-| `CHAINWATCH_AI_GEMINI_FALLBACK_MODELS` | `gemini-flash-lite-latest,gemini-flash-latest` | 기본 모델이 실패할 때 순서대로 시도할 예비 모델. 자주 멈추는 미리보기판 alias는 마지막에 둔다 |
+| `CHAINWATCH_AI_GEMINI_MODEL` | `gemini-flash-lite-latest` | Gemini 기본 모델 ID. 무료 티어에서 Flash 계열(`gemini-3.8-flash`, 미리보기판을 가리키는 `gemini-flash-latest`)은 503·시간 초과가 잦아 lite를 기본으로 둔다 |
+| `CHAINWATCH_AI_GEMINI_FALLBACK_MODELS` | `gemini-3.8-flash,gemini-flash-latest` | 기본 모델이 실패할 때 순서대로 시도할 예비 모델 |
 | `CHAINWATCH_AI_GEMINI_TIMEOUT_SECONDS` | `30` | Gemini 모델 하나당 요청 제한 시간 |
 | `CHAINWATCH_AI_LMSTUDIO_BASE_URL` | (없음) | 예: `http://localhost:1234` |
 | `CHAINWATCH_AI_HERMES_BASE_URL` | (없음) | OpenAI 호환 엔드포인트 |
