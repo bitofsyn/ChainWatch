@@ -170,3 +170,14 @@ async def test_falls_back_to_next_model_when_primary_times_out(monkeypatch):
 
     assert called == ["gemini-2.5-flash", "gemini-flash-lite-latest"]
     assert result.model == "gemini-flash-lite-latest"
+
+
+def test_default_model_chain_has_distinct_models_and_no_retired_one(monkeypatch):
+    """기본 체인은 서로 다른 모델 3개이고, 지원 종료로 404만 돌려주던 gemini-2.5-flash는 없다."""
+    monkeypatch.delenv("CHAINWATCH_AI_GEMINI_MODEL", raising=False)
+    monkeypatch.delenv("CHAINWATCH_AI_GEMINI_FALLBACK_MODELS", raising=False)
+
+    models = Settings(_env_file=None).gemini_models()
+
+    assert models == ["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-3.8-flash"]
+    assert "gemini-2.5-flash" not in models
