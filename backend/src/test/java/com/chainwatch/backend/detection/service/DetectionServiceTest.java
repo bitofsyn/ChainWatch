@@ -7,6 +7,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.chainwatch.backend.casework.domain.EventActivity;
+import com.chainwatch.backend.casework.repository.EventActivityRepository;
 import com.chainwatch.backend.common.metrics.ChainWatchMetrics;
 import com.chainwatch.backend.detection.config.DetectionProperties;
 import com.chainwatch.backend.detection.config.DetectionThresholds;
@@ -14,6 +16,7 @@ import com.chainwatch.backend.detection.config.DetectionThresholdsProvider;
 import com.chainwatch.backend.detection.rule.LargeTransferDetectionRule;
 import com.chainwatch.backend.event.domain.DetectionEvent;
 import com.chainwatch.backend.event.domain.EventType;
+import com.chainwatch.backend.event.domain.RiskLevel;
 import com.chainwatch.backend.event.repository.DetectionEventRepository;
 import com.chainwatch.backend.messaging.producer.ChainWatchKafkaProducer;
 import com.chainwatch.backend.transaction.domain.Transaction;
@@ -131,7 +134,7 @@ class DetectionServiceTest {
                 new ChainWatchMetrics(new SimpleMeterRegistry()),
                 objectMapper
         );
-        when(detectionEventRepository.existsByWalletAddressAndEventTypeAndDetectedAtAfter(
+        when(detectionEventRepository.existsDetectedSince(
                 org.mockito.ArgumentMatchers.eq("0xfrom"),
                 org.mockito.ArgumentMatchers.eq(EventType.RAPID_TRANSFER),
                 any()))
@@ -160,7 +163,7 @@ class DetectionServiceTest {
                 new ChainWatchMetrics(new SimpleMeterRegistry()),
                 objectMapper
         );
-        when(detectionEventRepository.existsByWalletAddressAndEventTypeAndDetectedAtAfter(
+        when(detectionEventRepository.existsDetectedSince(
                 org.mockito.ArgumentMatchers.eq("0xto"),
                 org.mockito.ArgumentMatchers.eq(EventType.WHALE_ACTIVITY),
                 any()))
@@ -197,7 +200,7 @@ class DetectionServiceTest {
                 new ChainWatchMetrics(new SimpleMeterRegistry()),
                 objectMapper
         );
-        when(detectionEventRepository.existsByWalletAddressAndEventTypeAndDetectedAtAfter(
+        when(detectionEventRepository.existsDetectedSince(
                 anyString(), any(), any())).thenReturn(false);
         when(transactionRepository.countRecentTransfersFromAddress(anyString(), any())).thenReturn(5L);
         when(detectionEventRepository.existsByTransactionIdAndEventType(any(), any())).thenReturn(false);
@@ -208,6 +211,76 @@ class DetectionServiceTest {
         ArgumentCaptor<DetectionEvent> captor = ArgumentCaptor.forClass(DetectionEvent.class);
         verify(detectionEventRepository).save(captor.capture());
         assertThat(captor.getValue().getEventType()).isEqualTo(EventType.RAPID_TRANSFER);
+    }
+
+    /** 같은 지갑·같은 규칙의 열린 이벤트가 있으면 새 이벤트 대신 그 이벤트에 재탐지로 합치고 처리 이력에 거래를 남긴다. */
+    @Test
+    void mergesRedetectionIntoOpenEventInsteadOfCreatingNewOne() {
+        EventActivityRepository activities = org.mockito.Mockito.mock(EventActivityRepository.class);
+        detectionService.setEventActivityRepository(activities);
+        DetectionEvent open = openEvent(42L, RiskLevel.HIGH);
+        when(detectionEventRepository.existsByTransactionIdAndEventType(any(), any())).thenReturn(false);
+        when(detectionEventRepository.findOpenByWalletAndTypeOldestFirst(
+                org.mockito.ArgumentMatchers.eq("0xto"), org.mockito.ArgumentMatchers.eq(EventType.LARGE_TRANSFER),
+                any(), any()))
+                .thenReturn(List.of(open));
+
+        detectionService.analyzeTransaction(transaction(new BigDecimal("250")));
+
+        assertThat(open.getRedetectionCount()).isEqualTo(1);
+        assertThat(open.getLastDetectedAt()).isAfter(open.getDetectedAt());
+        verify(detectionEventRepository).save(open);
+        verify(kafkaProducer, never()).publishDetectedEvent(any(), anyString());
+        ArgumentCaptor<EventActivity> activity = ArgumentCaptor.forClass(EventActivity.class);
+        verify(activities).save(activity.capture());
+        assertThat(activity.getValue().getEventId()).isEqualTo(42L);
+        assertThat(activity.getValue().getType()).isEqualTo(EventActivity.TYPE_REDETECTED);
+        assertThat(activity.getValue().getActor()).isEqualTo(EventActivity.SYSTEM_ACTOR);
+        assertThat(activity.getValue().getDetail()).contains("0xtx");
+    }
+
+    /** 같은 거래를 다시 처리해도(재전달·재수집) 재탐지는 한 번만 센다. */
+    @Test
+    void sameTransactionRedetectionIsRecordedOnce() {
+        EventActivityRepository activities = org.mockito.Mockito.mock(EventActivityRepository.class);
+        detectionService.setEventActivityRepository(activities);
+        DetectionEvent open = openEvent(42L, RiskLevel.HIGH);
+        when(detectionEventRepository.existsByTransactionIdAndEventType(any(), any())).thenReturn(false);
+        when(detectionEventRepository.findOpenByWalletAndTypeOldestFirst(anyString(), any(), any(), any()))
+                .thenReturn(List.of(open));
+        when(activities.existsByEventIdAndTypeAndDetailContaining(42L, EventActivity.TYPE_REDETECTED, "0xtx"))
+                .thenReturn(true);
+
+        detectionService.analyzeTransaction(transaction(new BigDecimal("250")));
+
+        assertThat(open.getRedetectionCount()).isZero();
+        verify(detectionEventRepository, never()).save(any());
+        verify(activities, never()).save(any());
+    }
+
+    /** 대표 이벤트는 이번 탐지와 위험도가 같거나 높은 것만 고른다. 높은 위험도의 탐지가 낮은 이벤트에 묻히지 않게 한다. */
+    @Test
+    void looksForMergeTargetOnlyAtSameOrHigherRiskExcludingCritical() {
+        when(detectionEventRepository.existsByTransactionIdAndEventType(any(), any())).thenReturn(false);
+        when(detectionEventRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        detectionService.analyzeTransaction(transaction(new BigDecimal("250")));
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<java.util.Collection<RiskLevel>> levels = ArgumentCaptor.forClass(java.util.Collection.class);
+        verify(detectionEventRepository).findOpenByWalletAndTypeOldestFirst(
+                org.mockito.ArgumentMatchers.eq("0xto"), org.mockito.ArgumentMatchers.eq(EventType.LARGE_TRANSFER),
+                levels.capture(), any());
+        assertThat(levels.getValue()).containsExactly(RiskLevel.HIGH);
+        // 열린 이벤트가 없으면 평소처럼 새 이벤트를 만든다.
+        verify(kafkaProducer).publishDetectedEvent(any(), anyString());
+    }
+
+    private DetectionEvent openEvent(Long id, RiskLevel riskLevel) {
+        DetectionEvent event = new DetectionEvent(EventType.LARGE_TRANSFER, riskLevel, 85, "대규모 이체",
+                "0xto", Instant.now().minusSeconds(3600), null);
+        org.springframework.test.util.ReflectionTestUtils.setField(event, "id", id);
+        return event;
     }
 
     private Transaction transaction(BigDecimal amount) {

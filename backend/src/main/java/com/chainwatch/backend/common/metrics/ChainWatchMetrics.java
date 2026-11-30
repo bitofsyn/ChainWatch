@@ -26,6 +26,15 @@ public class ChainWatchMetrics {
                 .increment();
     }
 
+    /** 새 이벤트 대신 같은 사안의 열린 이벤트에 합친 재탐지 수. */
+    public void recordRedetection(String eventType) {
+        Counter.builder("chainwatch.detection.redetections")
+                .description("Re-detections merged into an open event of the same wallet and rule")
+                .tag("event_type", safe(eventType))
+                .register(meterRegistry)
+                .increment();
+    }
+
     public void recordNotification(String channel, boolean success) {
         Counter.builder("chainwatch.notifications.sent")
                 .description("Notification delivery attempts")

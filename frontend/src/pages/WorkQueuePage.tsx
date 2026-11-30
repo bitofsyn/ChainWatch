@@ -4,6 +4,7 @@ import { RiskBadge } from "../components/RiskBadge";
 import { StatusBadge } from "../components/StatusBadge";
 import { formatDate, formatEventType, shortenAddress } from "../lib/format";
 import { formatAge, formatNumber } from "../lib/opsOverview";
+import { describeRedetection } from "../lib/events";
 import type { DetectionEventItem, WorkQueue } from "../types";
 
 function ageSeconds(iso: string | null | undefined): number | null {
@@ -183,6 +184,9 @@ function QueueTable({ title, kicker, events, total, loading, emptyMessage, moreH
                     <a className="row-link" href={`#/events/${event.id}`} title={event.summary}>
                       {formatEventType(event.eventType)} #{event.id}
                     </a>
+                    {describeRedetection(event) ? (
+                      <small className="cell-muted block-sub">{describeRedetection(event)}</small>
+                    ) : null}
                   </td>
                   <td className="mono" title={event.walletAddress}>
                     <a className="row-link" href={`#/wallets/${event.walletAddress}`}>

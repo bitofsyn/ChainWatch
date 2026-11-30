@@ -27,6 +27,7 @@ import { buildStatusPatchBody, requiredReasonField, validateStatusChange } from 
 import { formatConfidence, formatEscalation, resolveAiReportView } from "../lib/aiReport";
 import type { AiReportView } from "../lib/aiReport";
 import { resolveRuleEvidence } from "../lib/ruleEvidence";
+import { describeRedetection } from "../lib/events";
 import { ConfirmationBadge } from "../components/ConfirmationBadge";
 import { useAuth } from "../contexts/AuthContext";
 import { RiskBadge } from "../components/RiskBadge";
@@ -193,6 +194,11 @@ function SummaryStrip({ event }: { event: DetectionEventDetail }) {
       <div className="summary-cell">
         <span>탐지 시각</span>
         <div className="summary-value">{formatDate(event.detectedAt)}</div>
+        {describeRedetection(event) ? (
+          <small title="같은 지갑·규칙이 다시 탐지하면 새 이벤트를 만들지 않고 이 이벤트에 합칩니다.">
+            {describeRedetection(event)}
+          </small>
+        ) : null}
       </div>
     </section>
   );
@@ -241,6 +247,16 @@ function RuleEvidenceSection({ event }: { event: DetectionEventDetail }) {
           <dt>탐지 시각</dt>
           <dd>{formatFullDate(event.detectedAt)}</dd>
         </div>
+        {event.redetectionCount ? (
+          <div>
+            <dt>재탐지</dt>
+            <dd>
+              이 이벤트가 열려 있는 동안 같은 지갑·규칙이 {event.redetectionCount.toLocaleString("ko-KR")}회 더
+              탐지했습니다. 마지막 탐지 {formatFullDate(event.lastDetectedAt ?? event.detectedAt)}. 거래별 기록은 처리
+              이력에 있습니다.
+            </dd>
+          </div>
+        ) : null}
       </dl>
 
       {evidenceEntries ? (

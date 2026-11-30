@@ -24,6 +24,12 @@ public class EventActivity {
     public static final String TYPE_STATUS = "STATUS";
     public static final String TYPE_ASSIGNMENT = "ASSIGNMENT";
     public static final String TYPE_COMMENT = "COMMENT";
+    /** 같은 지갑·같은 규칙이 다시 탐지해 새 이벤트 대신 이 이벤트에 합쳤다 (시스템 기록). */
+    public static final String TYPE_REDETECTED = "REDETECTED";
+    /** 먼저 쌓여 있던 같은 사안의 중복 이벤트를 이 이벤트로 합쳤다 (시스템 기록). */
+    public static final String TYPE_MERGED = "MERGED";
+    /** 사람이 아닌 탐지·정리 작업이 남긴 기록의 행위자. */
+    public static final String SYSTEM_ACTOR = "system";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

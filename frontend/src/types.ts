@@ -25,6 +25,10 @@ export interface DetectionEventItem {
   resolutionReason?: string | null;
   falsePositiveReason?: string | null;
   notes?: string | null;
+  /** 같은 지갑·규칙이 이 이벤트가 열려 있는 동안 다시 탐지한 횟수(합친 중복 포함). 새 이벤트 대신 여기에 더한다. */
+  redetectionCount?: number;
+  /** 같은 사안이 마지막으로 탐지된 시각. 재탐지가 없으면 detectedAt과 같다. */
+  lastDetectedAt?: string | null;
 }
 
 export interface DetectionEventPage {
@@ -382,7 +386,8 @@ export interface WorkQueue {
   unassignedHighRisk: DetectionEventItem[];
 }
 
-export type EventActivityType = "STATUS" | "ASSIGNMENT" | "COMMENT";
+/** REDETECTED·MERGED는 탐지·정리 작업이 남기는 시스템 기록이다(actor "system"). */
+export type EventActivityType = "STATUS" | "ASSIGNMENT" | "COMMENT" | "REDETECTED" | "MERGED";
 
 export interface EventActivity {
   id: number;

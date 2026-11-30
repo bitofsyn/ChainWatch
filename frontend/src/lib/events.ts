@@ -1,5 +1,5 @@
 import type { DetectionEventItem } from "../types";
-import { formatEventType } from "./format";
+import { formatDate, formatEventType } from "./format";
 
 export interface EventFilters {
   eventType?: string;
@@ -19,6 +19,21 @@ export interface EventFilters {
 }
 
 export const DEFAULT_PAGE_SIZE = 20;
+
+/**
+ * 같은 지갑·규칙의 재탐지 요약. 재탐지는 새 이벤트를 만들지 않고 열린 이벤트에 합치므로,
+ * 분석가가 "이 사안이 아직 계속되는지"를 이벤트 한 건에서 알 수 있게 횟수와 마지막 시각을 보여 준다.
+ * 재탐지가 없으면 null.
+ */
+export function describeRedetection(
+  event: Pick<DetectionEventItem, "detectedAt" | "redetectionCount" | "lastDetectedAt">
+): string | null {
+  const count = event.redetectionCount ?? 0;
+  if (count <= 0) {
+    return null;
+  }
+  return `재탐지 ${count.toLocaleString("ko-KR")}회 · 마지막 ${formatDate(event.lastDetectedAt ?? event.detectedAt)}`;
+}
 
 /** datetime-local 값을 백엔드 Instant(ISO, UTC)로 변환. 유효하지 않으면 null. */
 function toIsoInstant(value: string | undefined): string | null {

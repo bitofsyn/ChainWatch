@@ -22,9 +22,70 @@ public interface DetectionEventRepository
 
     boolean existsByTransactionIdAndEventType(Long transactionId, EventType eventType);
 
-    /** 룰 cooldown 판정: 같은 지갑·같은 유형 이벤트가 기준 시각 이후 존재하는지 (DetectionService) */
-    boolean existsByWalletAddressAndEventTypeAndDetectedAtAfter(
-            String walletAddress, EventType eventType, Instant threshold);
+    /**
+     * 룰 cooldown 판정: 같은 지갑·같은 유형 이벤트가 기준 시각 이후 탐지되거나 다시 탐지됐는지 (DetectionService).
+     * 재탐지를 기존 이벤트에 합치므로, 최초 탐지 시각만 보면 열린 이벤트가 있는 지갑을 매 거래 다시 평가하게 된다.
+     */
+    @Query("""
+            select case when count(e) > 0 then true else false end
+            from DetectionEvent e
+            where e.walletAddress = :walletAddress
+              and e.eventType = :eventType
+              and (e.detectedAt > :threshold or e.lastDetectedAt > :threshold)
+            """)
+    boolean existsDetectedSince(
+            @Param("walletAddress") String walletAddress,
+            @Param("eventType") EventType eventType,
+            @Param("threshold") Instant threshold);
+
+    /**
+     * 재탐지를 합칠 대표 이벤트 후보: 같은 지갑·같은 유형의 종결 전 이벤트를 먼저 탐지된 순으로 고른다.
+     * 먼저 탐지된 이벤트를 대표로 삼아야 "언제부터 대기했는지"가 남는다. levels로 더 낮은 위험도의 이벤트에
+     * 높은 위험도의 탐지가 묻히지 않게 한다.
+     */
+    @Query("""
+            select e
+            from DetectionEvent e
+            where e.walletAddress = :walletAddress
+              and e.eventType = :eventType
+              and e.riskLevel in :levels
+              and (e.status is null or e.status in (
+                  com.chainwatch.backend.event.domain.EventStatus.NEW,
+                  com.chainwatch.backend.event.domain.EventStatus.ACKNOWLEDGED,
+                  com.chainwatch.backend.event.domain.EventStatus.INVESTIGATING))
+            order by e.detectedAt asc, e.id asc
+            """)
+    List<DetectionEvent> findOpenByWalletAndTypeOldestFirst(
+            @Param("walletAddress") String walletAddress,
+            @Param("eventType") EventType eventType,
+            @Param("levels") Collection<RiskLevel> levels,
+            Pageable pageable);
+
+    /**
+     * 대표 이벤트로 합칠 HIGH 중복: 같은 지갑·같은 유형에 먼저 탐지된 종결 전 HIGH 이벤트가 있는 HIGH 미처리(NEW/레거시 null)
+     * 이벤트. 사람이 맡은 이벤트(접수·조사 중)와 CRITICAL(제재 주소)은 대상이 아니다 (HighRiskDuplicateMergeJob).
+     */
+    @Query("""
+            select e
+            from DetectionEvent e
+            where (e.status is null or e.status = com.chainwatch.backend.event.domain.EventStatus.NEW)
+              and e.riskLevel = com.chainwatch.backend.event.domain.RiskLevel.HIGH
+              and exists (
+                  select 1
+                  from DetectionEvent d
+                  where d.walletAddress = e.walletAddress
+                    and d.eventType = e.eventType
+                    and d.riskLevel = com.chainwatch.backend.event.domain.RiskLevel.HIGH
+                    and (d.status is null or d.status in (
+                        com.chainwatch.backend.event.domain.EventStatus.NEW,
+                        com.chainwatch.backend.event.domain.EventStatus.ACKNOWLEDGED,
+                        com.chainwatch.backend.event.domain.EventStatus.INVESTIGATING))
+                    and (d.detectedAt < e.detectedAt
+                         or (d.detectedAt = e.detectedAt and d.id < e.id))
+              )
+            order by e.walletAddress, e.eventType, e.detectedAt, e.id
+            """)
+    List<DetectionEvent> findHighRiskDuplicatesToMerge();
 
     long countByDetectedAtAfter(Instant threshold);
 

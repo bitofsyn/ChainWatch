@@ -30,7 +30,9 @@ public record DetectionEventDetailResponse(
         String notes,
         String ruleVersion,
         JsonNode evidence,
-        AiAnalysisReportResponse aiReport
+        AiAnalysisReportResponse aiReport,
+        int redetectionCount,
+        Instant lastDetectedAt
 ) {
     private static final Logger log = LoggerFactory.getLogger(DetectionEventDetailResponse.class);
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
@@ -55,7 +57,9 @@ public record DetectionEventDetailResponse(
                 event.getNotes(),
                 event.getRuleVersion(),
                 parseEvidence(event.getEvidence()),
-                aiReport
+                aiReport,
+                event.getRedetectionCount(),
+                event.getLastDetectedAt()
         );
     }
 

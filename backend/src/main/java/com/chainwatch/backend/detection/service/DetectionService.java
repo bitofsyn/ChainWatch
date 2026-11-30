@@ -1,5 +1,7 @@
 package com.chainwatch.backend.detection.service;
 
+import com.chainwatch.backend.casework.domain.EventActivity;
+import com.chainwatch.backend.casework.repository.EventActivityRepository;
 import com.chainwatch.backend.common.metrics.ChainWatchMetrics;
 import com.chainwatch.backend.detection.config.DetectionThresholdsProvider;
 import com.chainwatch.backend.detection.domain.DetectionCommand;
@@ -7,6 +9,7 @@ import com.chainwatch.backend.detection.domain.DetectionEventCreated;
 import com.chainwatch.backend.detection.rule.DetectionRule;
 import com.chainwatch.backend.event.domain.DetectionEvent;
 import com.chainwatch.backend.event.domain.EventType;
+import com.chainwatch.backend.event.domain.RiskLevel;
 import com.chainwatch.backend.event.repository.DetectionEventRepository;
 import com.chainwatch.backend.messaging.producer.ChainWatchKafkaProducer;
 import com.chainwatch.backend.messaging.producer.DetectedEventMessage;
@@ -14,11 +17,13 @@ import com.chainwatch.backend.transaction.domain.Transaction;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,6 +48,7 @@ public class DetectionService {
     private final ObjectMapper objectMapper;
     private com.chainwatch.backend.casework.service.ExcludedAddressRegistry excludedAddressRegistry;
     private org.springframework.context.ApplicationEventPublisher eventPublisher;
+    private EventActivityRepository eventActivityRepository;
 
     public DetectionService(
             List<DetectionRule> detectionRules,
@@ -65,6 +71,12 @@ public class DetectionService {
     void setExcludedAddressRegistry(
             com.chainwatch.backend.casework.service.ExcludedAddressRegistry excludedAddressRegistry) {
         this.excludedAddressRegistry = excludedAddressRegistry;
+    }
+
+    /** 재탐지를 이벤트 처리 이력에 남긴다. 테스트 등 저장소가 없는 구성에서는 횟수만 센다. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setEventActivityRepository(EventActivityRepository eventActivityRepository) {
+        this.eventActivityRepository = eventActivityRepository;
     }
 
     /** 탐지 이벤트 저장을 프로세스 안의 후속 처리(단독 실행 구성의 알림)에 알린다. 테스트 구성에서는 없을 수 있다. */
@@ -101,24 +113,74 @@ public class DetectionService {
                             command.transaction().getId(),
                             command.eventType()
                     ))
-                    .map(this::toDetectionEvent)
-                    .map(detectionEventRepository::save)
-                    .ifPresent(event -> {
-                        metrics.recordDetectionEvent(event.getEventType().name(), event.getRiskLevel().name());
-                        DetectedEventMessage message = DetectedEventMessage.from(event);
-                        kafkaProducer.publishDetectedEvent(
-                                message,
-                                event.getTransaction() != null ? event.getTransaction().getTxHash() : String.valueOf(event.getId())
-                        );
-                        if (eventPublisher != null) {
-                            eventPublisher.publishEvent(new DetectionEventCreated(message));
-                        }
-                    });
+                    .ifPresent(this::recordDetection);
         }
     }
 
     /**
-     * 룰이 cooldown 대상을 선언했고 그 룰의 대상 지갑에 대해 창 안에 기존 이벤트가 있으면 true.
+     * 같은 지갑·같은 규칙의 종결 전 이벤트가 있으면 새 이벤트를 만들지 않고 그 이벤트에 재탐지로 합친다.
+     * 패턴 규칙은 같은 지갑에서 cooldown이 끝날 때마다 다시 발화해, 실질적으로 같은 사안이 분석가 큐와
+     * AI 분석 대기에 여러 건으로 쌓였다(2026-11-30 운영: HIGH 미처리 1,612건 중 약 70%).
+     */
+    private void recordDetection(DetectionCommand command) {
+        DetectionEvent open = findMergeTarget(command);
+        if (open != null) {
+            mergeRedetection(open, command);
+            return;
+        }
+        DetectionEvent event = detectionEventRepository.save(toDetectionEvent(command));
+        metrics.recordDetectionEvent(event.getEventType().name(), event.getRiskLevel().name());
+        DetectedEventMessage message = DetectedEventMessage.from(event);
+        kafkaProducer.publishDetectedEvent(
+                message,
+                event.getTransaction() != null ? event.getTransaction().getTxHash() : String.valueOf(event.getId())
+        );
+        if (eventPublisher != null) {
+            eventPublisher.publishEvent(new DetectionEventCreated(message));
+        }
+    }
+
+    /**
+     * 합칠 대표 이벤트: 같은 지갑·같은 유형에서 먼저 탐지된 종결 전 이벤트 중 위험도가 이번 탐지 이상인 것.
+     * 더 높은 위험도로 탐지되면 새 이벤트로 올린다. 제재 주소(CRITICAL)는 거래마다 건별로 남긴다.
+     */
+    private DetectionEvent findMergeTarget(DetectionCommand command) {
+        if (command.riskLevel() == RiskLevel.CRITICAL
+                || command.eventType() == EventType.SANCTIONED_ADDRESS
+                || command.walletAddress() == null) {
+            return null;
+        }
+        List<RiskLevel> sameOrHigher = Arrays.stream(RiskLevel.values())
+                .filter(level -> level != RiskLevel.CRITICAL && level.compareTo(command.riskLevel()) >= 0)
+                .toList();
+        return detectionEventRepository.findOpenByWalletAndTypeOldestFirst(
+                        command.walletAddress(), command.eventType(), sameOrHigher, PageRequest.of(0, 1))
+                .stream()
+                .findFirst()
+                .orElse(null);
+    }
+
+    private void mergeRedetection(DetectionEvent open, DetectionCommand command) {
+        String txHash = command.transaction() != null ? command.transaction().getTxHash() : null;
+        if (eventActivityRepository != null && txHash != null
+                && eventActivityRepository.existsByEventIdAndTypeAndDetailContaining(
+                        open.getId(), EventActivity.TYPE_REDETECTED, txHash)) {
+            // 같은 거래를 다시 처리해도(Kafka 재전달, reorg 되감기 재수집) 재탐지는 한 번만 센다.
+            return;
+        }
+        open.recordRedetection(Instant.now());
+        detectionEventRepository.save(open);
+        metrics.recordRedetection(command.eventType().name());
+        if (eventActivityRepository != null) {
+            String detail = "같은 규칙이 다시 탐지했습니다: " + command.summary()
+                    + (txHash != null ? " (거래 " + txHash + ")" : "");
+            eventActivityRepository.save(new EventActivity(
+                    open.getId(), EventActivity.SYSTEM_ACTOR, EventActivity.TYPE_REDETECTED, detail));
+        }
+    }
+
+    /**
+     * 룰이 cooldown 대상을 선언했고 그 룰의 대상 지갑에 대해 창 안에 기존 이벤트가 있거나 재탐지가 있었으면 true.
      * detectedAt이 벽시계 기준이므로 cutoff도 현재 시각 기준으로 계산한다 — catch-up으로
      * 과거 블록을 처리 중이어도 실시간 30분당 지갑별 1건으로 발화가 억제된다.
      */
@@ -133,8 +195,7 @@ public class DetectionService {
         if (wallet == null) {
             return false;
         }
-        return detectionEventRepository.existsByWalletAddressAndEventTypeAndDetectedAtAfter(
-                wallet, cooldownType, cutoff);
+        return detectionEventRepository.existsDetectedSince(wallet, cooldownType, cutoff);
     }
 
     private DetectionEvent toDetectionEvent(DetectionCommand command) {

@@ -17,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
  * 이벤트 여러 건으로 쌓인다. 만료 잡({@link LowRiskBacklogExpiryJob})은 보존 기간(기본 3일)을
  * 기다리지만, 이 잡은 같은 지갑·같은 유형의 더 최신 미처리 이벤트가 있으면 옛 중복 건을
  * 즉시 RESOLVED + 사유로 종결해 대응 큐를 지갑·유형당 최신 1건으로 유지한다.
- * CRITICAL/HIGH는 절대 건드리지 않는다.
+ * CRITICAL/HIGH는 닫지 않는다. HIGH 중복은 {@link HighRiskDuplicateMergeJob}이 대표 이벤트로 합친다.
  */
 @Component
 public class DuplicateEventTriageJob {

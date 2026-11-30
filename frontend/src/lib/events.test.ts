@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { aggregateEventTypeCounts, buildEventsQuery } from "./events";
+import { aggregateEventTypeCounts, buildEventsQuery, describeRedetection } from "./events";
+import { formatDate } from "./format";
 import type { DetectionEventItem } from "../types";
 
 function event(overrides: Partial<DetectionEventItem>): DetectionEventItem {
@@ -78,5 +79,24 @@ describe("aggregateEventTypeCounts", () => {
 
   it("returns empty array for no events", () => {
     expect(aggregateEventTypeCounts([])).toEqual([]);
+  });
+});
+
+describe("describeRedetection", () => {
+  it("returns null when the event was detected only once (including legacy events without the field)", () => {
+    expect(describeRedetection(event({}))).toBeNull();
+    expect(describeRedetection(event({ redetectionCount: 0 }))).toBeNull();
+  });
+
+  it("shows the count and the last detection time", () => {
+    const text = describeRedetection(
+      event({ redetectionCount: 1234, lastDetectedAt: "2026-11-30T21:35:00Z" })
+    );
+    expect(text).toBe(`재탐지 1,234회 · 마지막 ${formatDate("2026-11-30T21:35:00Z")}`);
+  });
+
+  it("falls back to the first detection time when the last one is missing", () => {
+    const text = describeRedetection(event({ redetectionCount: 2, lastDetectedAt: null }));
+    expect(text).toBe(`재탐지 2회 · 마지막 ${formatDate("2026-07-05T00:00:00Z")}`);
   });
 });

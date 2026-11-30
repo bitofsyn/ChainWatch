@@ -108,6 +108,19 @@ public class DetectionEvent {
     @Column(name = "evidence", columnDefinition = "text")
     private String evidence;
 
+    // --- 중복 탐지 병합 필드. nullable 추가 컬럼(additive)이라 기존 데이터와 호환된다. ---
+
+    /**
+     * 이 이벤트가 열려 있는 동안 같은 지갑·같은 규칙이 다시 탐지한 횟수(합친 이전 중복 포함).
+     * 새 이벤트를 만드는 대신 여기에 더해, 분석가 큐에는 같은 사안이 한 건으로 남는다. 레거시 행은 null(0회).
+     */
+    @Column(name = "redetection_count")
+    private Integer redetectionCount;
+
+    /** 같은 사안이 마지막으로 탐지된 시각. 재탐지가 없었으면 null(= detectedAt). */
+    @Column(name = "last_detected_at")
+    private Instant lastDetectedAt;
+
     protected DetectionEvent() {
     }
 
@@ -203,6 +216,46 @@ public class DetectionEvent {
 
     public String getEvidence() {
         return evidence;
+    }
+
+    public int getRedetectionCount() {
+        return redetectionCount == null ? 0 : redetectionCount;
+    }
+
+    /** 같은 사안이 마지막으로 탐지된 시각. 재탐지가 없었으면 최초 탐지 시각이다. */
+    public Instant getLastDetectedAt() {
+        return lastDetectedAt != null ? lastDetectedAt : detectedAt;
+    }
+
+    public boolean isOpen() {
+        return !isClosed(status);
+    }
+
+    /** 같은 지갑·같은 규칙이 다시 탐지했을 때, 새 이벤트 대신 이 이벤트에 횟수와 시각을 더한다. */
+    public void recordRedetection(Instant redetectedAt) {
+        absorb(1, redetectedAt);
+    }
+
+    /** 같은 사안으로 먼저 쌓여 있던 중복 이벤트 count건을 이 이벤트로 합친다. latest는 그중 가장 최근 탐지 시각이다. */
+    public void absorbDuplicates(int count, Instant latestDetectedAt) {
+        absorb(count, latestDetectedAt);
+    }
+
+    private void absorb(int count, Instant at) {
+        this.redetectionCount = getRedetectionCount() + count;
+        if (at != null && at.isAfter(getLastDetectedAt())) {
+            this.lastDetectedAt = at;
+        }
+    }
+
+    /**
+     * 같은 사안의 대표 이벤트로 합쳐진 중복 건을 종결한다. 데이터는 지우지 않고, 사유로 대표 이벤트를 가리킨다.
+     * 사람이 처리하던 이벤트는 합치지 않으므로 담당자·메모는 건드리지 않는다.
+     */
+    public void mergeInto(Long representativeId, Instant mergedAt) {
+        this.status = EventStatus.RESOLVED;
+        this.resolutionReason = "중복 병합: 같은 지갑·규칙의 이벤트 #" + representativeId + "로 합침";
+        this.statusChangedAt = mergedAt;
     }
 
     /** 저장 전 룰 evidence를 부착한다. 기존 생성자 시그니처를 유지하기 위한 별도 메서드. */

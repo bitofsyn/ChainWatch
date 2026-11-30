@@ -21,7 +21,11 @@ public record DetectionEventResponse(
         Instant statusChangedAt,
         String resolutionReason,
         String falsePositiveReason,
-        String notes
+        String notes,
+        /** 같은 지갑·규칙이 이 이벤트가 열려 있는 동안 다시 탐지한 횟수(합친 중복 포함) */
+        int redetectionCount,
+        /** 같은 사안이 마지막으로 탐지된 시각 (재탐지가 없으면 detectedAt) */
+        Instant lastDetectedAt
 ) {
     public static DetectionEventResponse from(DetectionEvent event) {
         return new DetectionEventResponse(
@@ -39,7 +43,9 @@ public record DetectionEventResponse(
                 event.getStatusChangedAt(),
                 event.getResolutionReason(),
                 event.getFalsePositiveReason(),
-                event.getNotes()
+                event.getNotes(),
+                event.getRedetectionCount(),
+                event.getLastDetectedAt()
         );
     }
 }

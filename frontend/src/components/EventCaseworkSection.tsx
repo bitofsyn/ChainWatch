@@ -7,8 +7,15 @@ import type { DetectionEventItem, EventActivity, EventActivityType } from "../ty
 const ACTIVITY_LABELS: Record<EventActivityType, string> = {
   STATUS: "상태 변경",
   ASSIGNMENT: "담당자 변경",
-  COMMENT: "코멘트"
+  COMMENT: "코멘트",
+  REDETECTED: "재탐지",
+  MERGED: "중복 병합"
 };
+
+/** 탐지·정리 작업이 남긴 기록은 계정명 대신 "시스템"으로 보여 준다. */
+function actorLabel(actor: string): string {
+  return actor === "system" ? "시스템" : actor;
+}
 
 function messageOf(cause: unknown, fallback: string): string {
   return cause instanceof ApiError && cause.message ? cause.message : fallback;
@@ -102,7 +109,7 @@ export function EventCaseworkSection({ event }: { event: DetectionEventItem }) {
           {activities.map((activity) => (
             <li key={activity.id} className={`activity-item activity-${activity.type.toLowerCase()}`}>
               <div className="activity-meta">
-                <strong>{activity.actor}</strong>
+                <strong>{actorLabel(activity.actor)}</strong>
                 <span>{ACTIVITY_LABELS[activity.type] ?? activity.type}</span>
                 <time dateTime={activity.createdAt}>{formatFullDate(activity.createdAt)}</time>
               </div>
