@@ -41,6 +41,17 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * 서버가 잠들었거나 깨어나는 중이라 생긴 실패인지. 호스팅·Worker가 돌려준 429·502·503·504와
+ * 연결 자체의 실패(fetch가 던지는 TypeError)가 해당한다. 요청 취소(AbortError)는 아니다.
+ */
+export function isServerWakingError(error: unknown): boolean {
+  if (error instanceof ApiError) {
+    return suggestsSleepingServer(error.status);
+  }
+  return error instanceof TypeError;
+}
+
 /** 세션이 완전히 만료됐을 때(리프레시 실패) AuthProvider가 수신하는 이벤트. */
 export const LOGOUT_EVENT = "chainwatch:logout";
 

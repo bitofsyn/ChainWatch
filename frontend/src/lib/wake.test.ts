@@ -1,8 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   WAKE_MIN_INTERVAL_MS,
+  WAKE_RETRY_DEADLINE_MS,
+  WAKE_RETRY_DELAY_MS,
   WAKE_TARGETS_PATH,
   resetWakeThrottle,
+  retryWhileWaking,
   suggestsSleepingServer,
   wakeServers
 } from "./wake";
@@ -82,5 +85,59 @@ describe("suggestsSleepingServer", () => {
 
   it("인증 실패나 일반 오류는 깨우기 대상이 아니다", () => {
     expect([200, 400, 401, 403, 404, 500].some(suggestsSleepingServer)).toBe(false);
+  });
+});
+
+describe("retryWhileWaking", () => {
+  class WakingError extends Error {}
+
+  /** 가짜 시계: sleep이 호출될 때만 시간이 흐른다. */
+  function fakeClock() {
+    let current = NOW;
+    return {
+      now: () => current,
+      sleep: vi.fn(async (ms: number) => {
+        current += ms;
+      })
+    };
+  }
+
+  const isWaking = (error: unknown) => error instanceof WakingError;
+
+  it("서버가 깨어나는 동안 실패하면 기다렸다가 다시 시도해 결과를 돌려준다", async () => {
+    const clock = fakeClock();
+    const task = vi
+      .fn<() => Promise<string>>()
+      .mockRejectedValueOnce(new WakingError())
+      .mockRejectedValueOnce(new WakingError())
+      .mockResolvedValue("ok");
+
+    await expect(retryWhileWaking(task, { isWaking, ...clock })).resolves.toBe("ok");
+
+    expect(task).toHaveBeenCalledTimes(3);
+    expect(clock.sleep).toHaveBeenCalledTimes(2);
+    expect(clock.sleep).toHaveBeenCalledWith(WAKE_RETRY_DELAY_MS);
+  });
+
+  it("깨우기와 상관없는 실패는 다시 시도하지 않는다", async () => {
+    const clock = fakeClock();
+    const failure = new Error("401");
+    const task = vi.fn<() => Promise<string>>().mockRejectedValue(failure);
+
+    await expect(retryWhileWaking(task, { isWaking, ...clock })).rejects.toBe(failure);
+
+    expect(task).toHaveBeenCalledTimes(1);
+    expect(clock.sleep).not.toHaveBeenCalled();
+  });
+
+  it("기한을 넘기면 마지막 오류를 던진다", async () => {
+    const clock = fakeClock();
+    const task = vi.fn<() => Promise<string>>().mockRejectedValue(new WakingError());
+
+    await expect(retryWhileWaking(task, { isWaking, ...clock })).rejects.toBeInstanceOf(WakingError);
+
+    // 기한 안에서 기다린 시간만큼만 다시 시도한다.
+    expect(clock.now() - NOW).toBeLessThanOrEqual(WAKE_RETRY_DEADLINE_MS);
+    expect(task).toHaveBeenCalledTimes(WAKE_RETRY_DEADLINE_MS / WAKE_RETRY_DELAY_MS + 1);
   });
 });

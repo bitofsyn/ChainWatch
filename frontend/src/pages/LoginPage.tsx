@@ -1,8 +1,12 @@
-import { useState, type FormEvent } from "react";
-import { ApiError } from "../api";
+import { useEffect, useState, type FormEvent } from "react";
+import { ApiError, isServerWakingError } from "../api";
 import { useAuth } from "../contexts/AuthContext";
 import { navigate, roleHomePath } from "../lib/router";
+import { retryWhileWaking } from "../lib/wake";
 import type { DemoRole, User } from "../types";
+
+/** 깨어 있는 서버는 1초 안에 답한다. 이보다 오래 걸리면 서버를 깨우는 중이라고 알린다. */
+const SLOW_RESPONSE_NOTICE_SEC = 3;
 
 interface LoginPageProps {
   /** 로그인 성공 후 복귀할 해시 경로. "/"이면 역할별 첫 화면으로 보낸다. */
@@ -32,7 +36,21 @@ export function LoginPage({ nextPath }: LoginPageProps) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState<"form" | DemoRole | null>(null);
+  const [busySince, setBusySince] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
   const [error, setError] = useState<string | null>(null);
+
+  // 응답을 기다리는 동안 1초마다 경과 시간을 갱신해, 잠든 서버를 깨우는 1~2분 동안 화면이 멈춘 듯 보이지 않게 한다.
+  useEffect(() => {
+    if (busySince == null) {
+      return undefined;
+    }
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [busySince]);
+
+  const elapsedSec = busySince == null ? 0 : Math.max(0, Math.floor((now - busySince) / 1000));
+  const waking = busy != null && elapsedSec >= SLOW_RESPONSE_NOTICE_SEC;
 
   function goAfterLogin(user: User) {
     // 특정 화면에서 로그인으로 밀려온 경우 그 화면으로, 아니면 역할별 첫 화면으로 보낸다.
@@ -48,30 +66,44 @@ export function LoginPage({ nextPath }: LoginPageProps) {
     return "서버에 연결하지 못했습니다. 서버가 깨어나는 중일 수 있으니 1~2분 뒤 다시 시도해주세요.";
   }
 
-  async function handleSubmit(event: FormEvent) {
-    event.preventDefault();
-    setBusy("form");
+  /** 서버가 깨어나는 중이면 준비될 때까지 다시 시도하고, 들어가면 다음 화면으로 보낸다. */
+  async function enter(kind: "form" | DemoRole, attempt: () => Promise<User>) {
+    const startedAt = Date.now();
+    setBusy(kind);
+    setBusySince(startedAt);
+    setNow(startedAt);
     setError(null);
     try {
-      goAfterLogin(await login(username, password));
+      goAfterLogin(await retryWhileWaking(attempt, { isWaking: isServerWakingError }));
     } catch (cause) {
-      setError(describeFailure(cause, false));
+      setError(describeFailure(cause, kind !== "form"));
     } finally {
       setBusy(null);
+      setBusySince(null);
     }
   }
 
-  async function handleDemo(role: DemoRole) {
-    setBusy(role);
-    setError(null);
-    try {
-      goAfterLogin(await demoLogin(role));
-    } catch (cause) {
-      setError(describeFailure(cause, true));
-    } finally {
-      setBusy(null);
-    }
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    void enter("form", () => login(username, password));
   }
+
+  function handleDemo(role: DemoRole) {
+    void enter(role, () => demoLogin(role));
+  }
+
+  function busyLabel(kind: "form" | DemoRole, idle: string, working: string) {
+    if (busy !== kind) {
+      return idle;
+    }
+    return waking ? `서버 깨우는 중… ${elapsedSec}초` : working;
+  }
+
+  const wakingNotice = waking ? (
+    <p className="banner info" role="status">
+      무료 서버가 잠들어 있어 깨우는 중입니다. 처음 접속은 1~2분 걸리며, 준비되면 자동으로 들어갑니다.
+    </p>
+  ) : null;
 
   return (
     <div className="login-layout">
@@ -106,7 +138,7 @@ export function LoginPage({ nextPath }: LoginPageProps) {
             onClick={() => handleDemo("VIEWER")}
             disabled={busy != null}
           >
-            {busy === "VIEWER" ? "들어가는 중…" : "조회자로 둘러보기"}
+            {busyLabel("VIEWER", "조회자로 둘러보기", "들어가는 중…")}
           </button>
           <button
             type="button"
@@ -114,9 +146,10 @@ export function LoginPage({ nextPath }: LoginPageProps) {
             onClick={() => handleDemo("ANALYST")}
             disabled={busy != null}
           >
-            {busy === "ANALYST" ? "들어가는 중…" : "분석가로 둘러보기"}
+            {busyLabel("ANALYST", "분석가로 둘러보기", "들어가는 중…")}
           </button>
         </div>
+        {busy !== "form" ? wakingNotice : null}
 
         <div className="login-divider">
           <span>계정으로 로그인</span>
@@ -143,13 +176,14 @@ export function LoginPage({ nextPath }: LoginPageProps) {
               required
             />
           </label>
+          {busy === "form" ? wakingNotice : null}
           {error ? (
             <div className="banner error" role="alert">
               {error}
             </div>
           ) : null}
           <button type="submit" className="ghost-button" disabled={busy != null}>
-            {busy === "form" ? "확인 중…" : "로그인"}
+            {busyLabel("form", "로그인", "확인 중…")}
           </button>
         </form>
         <p className="login-hint">관리자 계정은 둘러보기로 제공하지 않습니다.</p>

@@ -46,6 +46,46 @@ export async function wakeServers(now: number = Date.now(), fetchImpl: typeof fe
   return true;
 }
 
+/**
+ * 서버가 깨어나는 동안 다시 시도하는 최대 시간. 잠든 서버로 간 요청은 기동이 끝날 때까지 붙잡혀 있거나
+ * (2026-12-02 운영: 둘러보기 요청이 1분 넘게 응답 없이 기다렸다) Worker가 "깨우는 중" 503으로 바꿔 돌려준다.
+ */
+export const WAKE_RETRY_DEADLINE_MS = 180_000;
+
+/** "깨우는 중" 응답을 받은 뒤 다시 시도하기까지 기다리는 시간. */
+export const WAKE_RETRY_DELAY_MS = 5_000;
+
+export interface WakeRetryOptions {
+  /** 서버가 잠들었거나 깨어나는 중이라 생긴 실패인지. 이런 실패만 다시 시도한다. */
+  isWaking: (error: unknown) => boolean;
+  deadlineMs?: number;
+  delayMs?: number;
+  now?: () => number;
+  sleep?: (ms: number) => Promise<void>;
+}
+
+/**
+ * 서버가 깨어나는 중이라 실패하면 기한까지 다시 시도한다. 방문자가 같은 버튼을 여러 번 누르지 않아도
+ * 서버가 준비되는 대로 들어가게 하려는 것이다. 다른 실패이거나 기한을 넘기면 마지막 오류를 그대로 던진다.
+ */
+export async function retryWhileWaking<T>(task: () => Promise<T>, options: WakeRetryOptions): Promise<T> {
+  const deadlineMs = options.deadlineMs ?? WAKE_RETRY_DEADLINE_MS;
+  const delayMs = options.delayMs ?? WAKE_RETRY_DELAY_MS;
+  const now = options.now ?? Date.now;
+  const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  const startedAt = now();
+  for (;;) {
+    try {
+      return await task();
+    } catch (error) {
+      if (!options.isWaking(error) || now() - startedAt + delayMs > deadlineMs) {
+        throw error;
+      }
+      await sleep(delayMs);
+    }
+  }
+}
+
 /** 테스트에서 최소 간격 상태를 초기화한다. */
 export function resetWakeThrottle(): void {
   lastWakeAt = Number.NEGATIVE_INFINITY;
