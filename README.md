@@ -136,5 +136,5 @@ docker compose --profile app down            # 종료
 | [실행·설정·테스트](docs/operations.md) | 환경변수, 운영 설정, 개별 실행과 테스트, CI/CD, 보안 주의사항 |
 | [배포](docs/deployment.md) | Cloudflare Workers·Render 자동 배포와 AI 분석 서버 연결, Quick Tunnel 임시 공개, Oracle Cloud 상시 운영 |
 | [주요 API](docs/api.md) | 전체 API 목록과 역할별 권한 |
-| [장애 대응 기록](docs/troubleshooting.md) | 무료 인프라 운영 중 겪은 문제의 원인·해결·결과 (잠든 서버 깨우기, 배포 검증, DB 이전, AI 모델 교체, 중복 탐지 병합 등) |
+| [장애 대응 기록](docs/troubleshooting.md) | 무료 인프라 운영 중 겪은 문제의 원인·해결·결과 (잠든 서버 깨우기, 배포 검증, DB 이전, AI 모델 교체, 중복 탐지 병합, 기동 시간 단축 등) |
 | [부하 테스트](load-tests/README.md) | k6·JMeter 기반 스모크·점진 부하·정속 TPS 테스트 |
