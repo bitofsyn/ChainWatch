@@ -2,9 +2,12 @@ package com.chainwatch.backend.common.health;
 
 import java.lang.management.ManagementFactory;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -25,6 +28,13 @@ public class HealthController {
      */
     private final Instant startedAt;
 
+    /**
+     * JVM이 시작된 뒤 요청을 받을 준비가 끝나기까지 걸린 시간(초). 준비가 끝나기 전에는 null이다.
+     * 무료 인스턴스는 잠들었다 깨어날 때마다 새로 기동하므로, 방문자가 기다리는 시간이 곧 이 값이다.
+     * 기동 시간을 줄이는 변경의 전후를 운영에서 비교할 수 있도록 응답에 싣는다.
+     */
+    private volatile Double startupSeconds;
+
     @Autowired
     public HealthController(@Value("${RENDER_GIT_COMMIT:${CHAINWATCH_GIT_COMMIT:unknown}}") String commit) {
         this(commit, Instant.ofEpochMilli(ManagementFactory.getRuntimeMXBean().getStartTime()));
@@ -35,14 +45,26 @@ public class HealthController {
         this.startedAt = startedAt;
     }
 
+    @EventListener(ApplicationReadyEvent.class)
+    void recordStartupTime() {
+        recordStartupTime(ManagementFactory.getRuntimeMXBean().getUptime());
+    }
+
+    void recordStartupTime(long uptimeMillis) {
+        startupSeconds = Math.round(uptimeMillis / 100.0) / 10.0;
+    }
+
     @GetMapping("/health")
     public Map<String, Object> health() {
-        return Map.of(
-                "service", "chainwatch-backend",
-                "status", "UP",
-                "commit", commit,
-                "startedAt", startedAt.toString(),
-                "timestamp", Instant.now().toString()
-        );
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("service", "chainwatch-backend");
+        body.put("status", "UP");
+        body.put("commit", commit);
+        body.put("startedAt", startedAt.toString());
+        if (startupSeconds != null) {
+            body.put("startupSeconds", startupSeconds);
+        }
+        body.put("timestamp", Instant.now().toString());
+        return body;
     }
 }

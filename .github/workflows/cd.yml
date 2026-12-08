@@ -232,7 +232,10 @@ jobs:
             running=$(jq -r '.commit // empty' <<< "${response}" 2>/dev/null || true)
             started=$(jq -r '.startedAt // empty' <<< "${response}" 2>/dev/null || true)
             if [ "${running}" = "${COMMIT_SHA}" ] && { [ -z "${BEFORE_STARTED_AT}" ] || [ "${started}" != "${BEFORE_STARTED_AT}" ]; }; then
-              echo "Backend is running ${COMMIT_SHA} (instance started at ${started:-unknown})."
+              # 기동에 걸린 시간(JVM 시작부터 요청을 받을 준비까지)을 배포마다 남겨, 기동 시간의 변화를 추적한다.
+              startup=$(jq -r '.startupSeconds // empty' <<< "${response}" 2>/dev/null || true)
+              echo "Backend is running ${COMMIT_SHA} (instance started at ${started:-unknown}, startup took ${startup:-unknown}s)."
+              echo "Backend startup: ${startup:-unknown}s (commit ${COMMIT_SHA:0:7})" >> "${GITHUB_STEP_SUMMARY}"
               exit 0
             fi
             echo "Waiting for a new instance of ${COMMIT_SHA} (running: ${running:-unknown}, started: ${started:-unknown})"

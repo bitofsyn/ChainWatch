@@ -29,4 +29,16 @@ class HealthControllerTest {
 
         assertThat(Instant.parse((String) startedAt)).isBefore(Instant.now().plusSeconds(1));
     }
+
+    /** 기동 시간을 줄이는 변경의 전후를 운영에서 비교할 수 있도록, 준비가 끝나기까지 걸린 시간을 알려 준다. */
+    @Test
+    void reportsHowLongStartupTookOnceReady() {
+        HealthController controller = new HealthController("9f56e29abc");
+
+        assertThat(controller.health()).doesNotContainKey("startupSeconds");
+
+        controller.recordStartupTime(118_449);
+
+        assertThat(controller.health()).containsEntry("startupSeconds", 118.4);
+    }
 }
