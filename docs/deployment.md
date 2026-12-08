@@ -140,11 +140,45 @@ sudo usermod -aG docker "$USER"
 git clone https://github.com/bitofsyn/ChainWatch.git
 cd ChainWatch
 
-cp .env.prod.example .env
-vi .env   # 모든 비밀값을 새로 생성해 입력 (openssl rand -base64 48)
+vi .env   # 아래 변수를 넣는다. 비밀값은 모두 새로 생성 (openssl rand -base64 48)
 
 docker compose -f docker-compose.prod.yml --profile tunnel-quick --profile autoupdate up -d
 curl --fail http://127.0.0.1:18080/actuator/health
+```
+
+환경 파일은 예시 파일을 포함해 저장소에 올리지 않습니다(`.gitignore`와 CI가 막습니다). `.env`에는 아래 변수를 직접 넣습니다.
+
+```bash
+### 필수: 데이터베이스
+POSTGRES_PASSWORD=
+
+### 필수: 인증 (공개 데모는 JWT 활성 상태로 운영)
+CHAINWATCH_JWT_ENABLED=true
+CHAINWATCH_JWT_SECRET=
+CHAINWATCH_PASSWORD_PEPPER=
+CHAINWATCH_ADMIN_USERNAME=admin
+# `{noop}비밀번호` 형식으로 넣으면 저장할 때 BCrypt로 인코딩된다.
+CHAINWATCH_ADMIN_PASSWORD=
+# 분석가 계정. 비워 두면 계정이 만들어지지 않는다.
+CHAINWATCH_ANALYST_PASSWORD=
+
+### 데이터 수집 (Etherscan 무료 키: https://etherscan.io/apis)
+CHAINWATCH_COLLECTOR_ENABLED=true
+CHAINWATCH_ETHERSCAN_API_KEY=
+
+### AI 분석 (키가 없으면 false로 두면 분석 없이 탐지 파이프라인만 동작)
+CHAINWATCH_AI_ENABLED=true
+ANTHROPIC_API_KEY=
+GEMINI_API_KEY=
+# 프로바이더 무료 쿼터(RPM/RPD)에 맞춰 워커 처리율 조절
+CHAINWATCH_AI_WORKER_POLL_INTERVAL_MS=30000
+CHAINWATCH_AI_WORKER_BATCH_SIZE=3
+
+### Named Tunnel 사용 시에만 (도메인 보유 + Cloudflare Zero Trust에서 발급)
+#CLOUDFLARE_TUNNEL_TOKEN=
+
+### 특정 버전으로 고정하고 싶을 때 (기본 latest, CD가 커밋 SHA 태그도 게시함)
+#IMAGE_TAG=latest
 ```
 
 - GHCR 이미지(`chainwatch-backend`, `chainwatch-frontend`, `chainwatch-ai-analysis`)가 **public**으로 설정되어 있어야 로그인 없이 pull됩니다. private이면 GitHub Packages 설정에서 public으로 바꾸거나, VPS에서 `read:packages` 권한의 PAT로 `docker login ghcr.io` 합니다.

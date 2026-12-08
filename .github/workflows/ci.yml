@@ -23,10 +23,10 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      # 환경 파일과 인증서·키 파일은 저장소에 올리지 않는다. 예시 파일(.env.prod.example)만 허용한다.
+      # 환경 파일과 인증서·키 파일은 저장소에 올리지 않는다. 예시 파일(.env.prod.example, env.prod.example 등)도 올리지 않는다.
       - name: Reject committed env and credential files
         run: |
-          forbidden=$(git ls-files | grep -E '(^|/)\.env($|\.)|\.(pem|key|p12|pfx)$|(^|/)(credentials|secrets)\.json$' | grep -v -x '.env.prod.example' || true)
+          forbidden=$(git ls-files | grep -E '(^|/)\.env($|\.)|\.env($|\.[^/]*$)|(^|/)env\.([^/]*\.)?example$|\.(pem|key|p12|pfx)$|(^|/)(credentials|secrets)\.json$' || true)
           if [ -n "$forbidden" ]; then
             echo "::error::커밋하면 안 되는 파일이 추적되고 있습니다:"
             echo "$forbidden"

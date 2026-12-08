@@ -37,9 +37,11 @@ scripts/
 **/.env
 .env.*
 **/.env.*
-*.env.local
-# 배포용 예시 파일만 추적한다 (실제 비밀값 없음)
-!.env.prod.example
+*.env
+*.env.*
+# 예시 파일도 추적하지 않는다 (.env.prod.example, env.prod.example 등). 필요한 변수 이름은 docs/deployment.md에 적는다.
+env.example
+env.*.example
 
 *.pem
 *.key
