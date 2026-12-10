@@ -46,6 +46,26 @@ Grafana(3000)·Prometheus(9090)·Kafka UI(8081)는 `--profile monitoring`을 추
 
 최초 계정은 사용자 테이블이 비어 있을 때 한 번만 만들어집니다. 자동 수집, 웹훅 알림, 최소 알림 위험 점수는 **운영 설정 → 수집·알림**에서 재시작 없이 변경할 수 있고 변경 내역은 감사 로그에 남습니다.
 
+### 관리자 비밀번호 복구 CLI
+
+로그인 가능한 관리자가 없을 때만 서버의 대화형 터미널에서 일회성 복구 CLI를 실행합니다. 이 기능은
+`admin-recovery` 프로필과 명시적 활성화 플래그가 모두 없으면 실행되지 않으며 HTTP 엔드포인트를 열지 않습니다.
+비밀번호는 명령어 인자나 환경변수로 전달하지 않고 TTY의 숨김 입력으로 두 번 입력합니다.
+
+홈서버의 `docker-compose.prod.yml`과 `.env`가 있는 디렉터리에서 다음을 실행합니다.
+
+```bash
+docker compose -f docker-compose.prod.yml run --rm --no-deps -it \
+  -e SPRING_PROFILES_ACTIVE=local,admin-recovery \
+  backend \
+  --chainwatch.admin-recovery.enabled=true
+```
+
+CLI는 기존 PostgreSQL과 `CHAINWATCH_PASSWORD_PEPPER`를 그대로 사용하여 지정한 `ADMIN` 계정만 변경합니다.
+비밀번호 해시·이력·전역 지문 통계 갱신, Refresh Token 전체 폐기, 이전 Access Token 세대 무효화와
+`ADMIN_PASSWORD_RECOVERY` 감사 로그 저장은 하나의 트랜잭션으로 처리됩니다. 성공 후 일반 backend 컨테이너를
+재시작할 필요는 없습니다. 실패하면 전체 변경이 롤백됩니다.
+
 ## 역할
 
 모든 화면은 로그인이 필요합니다. 로그인하면 역할에 따라 메뉴와 첫 화면이 달라집니다.

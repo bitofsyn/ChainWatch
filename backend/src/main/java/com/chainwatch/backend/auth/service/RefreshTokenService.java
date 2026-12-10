@@ -100,8 +100,8 @@ public class RefreshTokenService {
 
     /** 비활성화·비밀번호 변경 시 해당 사용자의 모든 세션을 즉시 무효화한다. */
     @Transactional
-    public void revokeAllForUser(UserAccount user) {
-        refreshTokenRepository.revokeAllByUserId(user.getId());
+    public int revokeAllForUser(UserAccount user) {
+        return refreshTokenRepository.revokeAllByUserId(user.getId());
     }
 
     @Scheduled(cron = "0 0 4 * * *")

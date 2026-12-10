@@ -1,0 +1,24 @@
+spring:
+  main:
+    web-application-type: none
+  kafka:
+    listener:
+      auto-startup: false
+
+chainwatch:
+  admin-recovery:
+    enabled: false
+  collector:
+    enabled: false
+  ai:
+    enabled: false
+    worker:
+      enabled: false
+  events:
+    triage:
+      enabled: false
+    expiry:
+      enabled: false
+  transactions:
+    retention:
+      enabled: false

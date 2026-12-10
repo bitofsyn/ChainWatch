@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
+import com.chainwatch.backend.user.repository.UserAccountRepository;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -19,9 +20,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final String BEARER_PREFIX = "Bearer ";
 
     private final JwtTokenProvider jwtTokenProvider;
+    private final UserAccountRepository userAccountRepository;
 
-    public JwtAuthenticationFilter(JwtTokenProvider jwtTokenProvider) {
+    public JwtAuthenticationFilter(JwtTokenProvider jwtTokenProvider, UserAccountRepository userAccountRepository) {
         this.jwtTokenProvider = jwtTokenProvider;
+        this.userAccountRepository = userAccountRepository;
     }
 
     @Override
@@ -31,6 +34,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (header != null && header.startsWith(BEARER_PREFIX)) {
             String token = header.substring(BEARER_PREFIX.length());
             jwtTokenProvider.parse(token).ifPresent(payload -> {
+                boolean current = userAccountRepository.findByUsername(payload.username())
+                        .filter(user -> user.isActive()
+                                && user.getAccessTokenVersion() == payload.accessTokenVersion())
+                        .isPresent();
+                if (!current) {
+                    return;
+                }
                 List<SimpleGrantedAuthority> authorities = payload.roles().stream()
                         .map(SimpleGrantedAuthority::new)
                         .toList();

@@ -20,12 +20,13 @@ class JwtTokenProviderTest {
     void createAndParseRoundTrip() {
         JwtTokenProvider provider = provider(60);
 
-        String token = provider.createToken("admin", List.of("ROLE_ADMIN"));
+        String token = provider.createToken("admin", List.of("ROLE_ADMIN"), 7L);
         Optional<JwtTokenProvider.TokenPayload> payload = provider.parse(token);
 
         assertThat(payload).isPresent();
         assertThat(payload.get().username()).isEqualTo("admin");
         assertThat(payload.get().roles()).containsExactly("ROLE_ADMIN");
+        assertThat(payload.get().accessTokenVersion()).isEqualTo(7L);
     }
 
     @Test

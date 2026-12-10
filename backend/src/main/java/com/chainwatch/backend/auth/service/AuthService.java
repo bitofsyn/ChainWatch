@@ -78,7 +78,8 @@ public class AuthService {
         UserAccount user = found.get();
         passwordChangeService.enrollLegacy(user.getId(), request.password());
         user.markLogin(Instant.now());
-        String accessToken = jwtTokenProvider.createToken(user.getUsername(), List.of(user.getRole().authority()));
+        String accessToken = jwtTokenProvider.createToken(
+                user.getUsername(), List.of(user.getRole().authority()), user.getAccessTokenVersion());
         String refreshToken = refreshTokenService.issue(user);
         auditLogService.record(user.getUsername(), user.getRole().authority(), AUDIT_ACTION_LOGIN_SUCCESS,
                 AUDIT_TARGET_TYPE_AUTH, user.getUsername(), "Login succeeded");
@@ -104,7 +105,8 @@ public class AuthService {
 
         UserAccount user = found.get();
         user.markLogin(Instant.now());
-        String accessToken = jwtTokenProvider.createToken(user.getUsername(), List.of(user.getRole().authority()));
+        String accessToken = jwtTokenProvider.createToken(
+                user.getUsername(), List.of(user.getRole().authority()), user.getAccessTokenVersion());
         String refreshToken = refreshTokenService.issue(user);
         auditLogService.record(user.getUsername(), user.getRole().authority(), "DEMO_LOGIN",
                 AUDIT_TARGET_TYPE_AUTH, user.getUsername(), "Demo login succeeded");
@@ -118,7 +120,8 @@ public class AuthService {
     public LoginResponse refresh(String rawRefreshToken) {
         RefreshTokenService.RotationResult rotation = refreshTokenService.rotate(rawRefreshToken);
         UserAccount user = rotation.user();
-        String accessToken = jwtTokenProvider.createToken(user.getUsername(), List.of(user.getRole().authority()));
+        String accessToken = jwtTokenProvider.createToken(
+                user.getUsername(), List.of(user.getRole().authority()), user.getAccessTokenVersion());
         return LoginResponse.bearer(
                 accessToken, jwtTokenProvider.expirationSeconds(), rotation.newRefreshToken(), UserSummary.from(user));
     }

@@ -17,6 +17,7 @@ import org.springframework.stereotype.Component;
 public class JwtTokenProvider {
 
     private static final String CLAIM_ROLES = "roles";
+    private static final String CLAIM_ACCESS_TOKEN_VERSION = "accessTokenVersion";
 
     private final SecretKey secretKey;
     private final Duration expiration;
@@ -27,10 +28,15 @@ public class JwtTokenProvider {
     }
 
     public String createToken(String username, List<String> roles) {
+        return createToken(username, roles, 0L);
+    }
+
+    public String createToken(String username, List<String> roles, long accessTokenVersion) {
         Instant now = Instant.now();
         return Jwts.builder()
                 .subject(username)
                 .claim(CLAIM_ROLES, roles)
+                .claim(CLAIM_ACCESS_TOKEN_VERSION, accessTokenVersion)
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plus(expiration)))
                 .signWith(secretKey)
@@ -52,12 +58,14 @@ public class JwtTokenProvider {
             List<String> roles = rawRoles == null
                     ? List.of()
                     : rawRoles.stream().map(String::valueOf).toList();
-            return Optional.of(new TokenPayload(claims.getSubject(), roles));
+            Number rawVersion = claims.get(CLAIM_ACCESS_TOKEN_VERSION, Number.class);
+            long accessTokenVersion = rawVersion == null ? 0L : rawVersion.longValue();
+            return Optional.of(new TokenPayload(claims.getSubject(), roles, accessTokenVersion));
         } catch (JwtException | IllegalArgumentException exception) {
             return Optional.empty();
         }
     }
 
-    public record TokenPayload(String username, List<String> roles) {
+    public record TokenPayload(String username, List<String> roles, long accessTokenVersion) {
     }
 }

@@ -59,6 +59,10 @@ public class UserAccount {
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
 
+    /** 사용자별 JWT 세대. 비밀번호 복구 시 증가시켜 기존 Access Token만 선별 폐기한다. */
+    @Column(name = "access_token_version")
+    private Long accessTokenVersion;
+
     protected UserAccount() {
     }
 
@@ -109,6 +113,14 @@ public class UserAccount {
 
     public void markLogin(Instant at) {
         this.lastLoginAt = at;
+    }
+
+    public long getAccessTokenVersion() {
+        return accessTokenVersion == null ? 0L : accessTokenVersion;
+    }
+
+    public void invalidateAccessTokens() {
+        this.accessTokenVersion = getAccessTokenVersion() + 1L;
     }
 
     public Long getId() {
