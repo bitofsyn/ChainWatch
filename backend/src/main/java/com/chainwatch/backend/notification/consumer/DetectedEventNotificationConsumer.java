@@ -8,6 +8,8 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
 @Component
+@ConditionalOnProperty(prefix = "chainwatch.infra", name = "kafka-enabled",
+        havingValue = "true", matchIfMissing = true)
 @ConditionalOnProperty(prefix = "spring.kafka", name = "bootstrap-servers")
 public class DetectedEventNotificationConsumer {
 

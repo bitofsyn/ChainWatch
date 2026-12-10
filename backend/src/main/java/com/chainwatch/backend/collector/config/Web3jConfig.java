@@ -15,6 +15,7 @@ import org.web3j.protocol.http.HttpService;
  * EthereumWebSocketSubscriber가 직접 소유한다.
  */
 @Configuration
+@ConditionalOnProperty(prefix = "chainwatch.collector", name = "enabled", havingValue = "true")
 @ConditionalOnProperty(prefix = "chainwatch.collector", name = "provider", havingValue = "rpc", matchIfMissing = true)
 @ConditionalOnProperty(prefix = "chainwatch.ethereum", name = "http-url")
 public class Web3jConfig {

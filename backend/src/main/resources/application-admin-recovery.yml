@@ -2,10 +2,15 @@ spring:
   main:
     web-application-type: none
   kafka:
+    admin:
+      auto-create: false
     listener:
       auto-startup: false
 
 chainwatch:
+  infra:
+    kafka-enabled: false
+    redis-enabled: false
   admin-recovery:
     enabled: false
   collector:
@@ -22,3 +27,7 @@ chainwatch:
   transactions:
     retention:
       enabled: false
+  notification:
+    dedup-store: memory
+  detection:
+    mode: sync

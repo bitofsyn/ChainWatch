@@ -55,11 +55,27 @@ Grafana(3000)·Prometheus(9090)·Kafka UI(8081)는 `--profile monitoring`을 추
 홈서버의 `docker-compose.prod.yml`과 `.env`가 있는 디렉터리에서 다음을 실행합니다.
 
 ```bash
-docker compose -f docker-compose.prod.yml run --rm --no-deps -it \
+docker compose -f docker-compose.prod.yml run --rm --no-deps \
   -e SPRING_PROFILES_ACTIVE=local,admin-recovery \
-  backend \
-  --chainwatch.admin-recovery.enabled=true
+  -e CHAINWATCH_ADMIN_RECOVERY_ENABLED=true \
+  -e SPRING_MAIN_WEB_APPLICATION_TYPE=none \
+  -e CHAINWATCH_KAFKA_ENABLED=false \
+  -e SPRING_KAFKA_ADMIN_AUTO_CREATE=false \
+  -e SPRING_KAFKA_LISTENER_AUTO_STARTUP=false \
+  -e CHAINWATCH_REDIS_ENABLED=false \
+  -e CHAINWATCH_COLLECTOR_ENABLED=false \
+  -e CHAINWATCH_AI_ENABLED=false \
+  -e CHAINWATCH_AI_WORKER_ENABLED=false \
+  -e CHAINWATCH_EVENT_TRIAGE_ENABLED=false \
+  -e CHAINWATCH_EVENT_EXPIRY_ENABLED=false \
+  -e CHAINWATCH_TRANSACTION_RETENTION_ENABLED=false \
+  -e CHAINWATCH_DETECTION_MODE=sync \
+  -e CHAINWATCH_NOTIFICATION_DEDUP_STORE=memory \
+  backend
 ```
+
+`docker compose run`은 기본적으로 대화형 입력과 TTY를 유지합니다. CI나 파이프처럼 TTY가 없는 곳에서는 실행하지
+마십시오. 위의 명시적 환경변수들은 compose 파일이나 `.env`의 운영 기본값보다 우선하여 복구 컨테이너만 격리합니다.
 
 CLI는 기존 PostgreSQL과 `CHAINWATCH_PASSWORD_PEPPER`를 그대로 사용하여 지정한 `ADMIN` 계정만 변경합니다.
 비밀번호 해시·이력·전역 지문 통계 갱신, Refresh Token 전체 폐기, 이전 Access Token 세대 무효화와

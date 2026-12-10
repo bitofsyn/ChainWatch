@@ -1,11 +1,13 @@
 package com.chainwatch.backend.user.recovery;
 
 import java.io.Console;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 @Component
 @Profile("admin-recovery")
+@ConditionalOnProperty(prefix = "chainwatch.admin-recovery", name = "enabled", havingValue = "true")
 class SystemRecoveryConsole implements RecoveryConsole {
 
     private final Console console;

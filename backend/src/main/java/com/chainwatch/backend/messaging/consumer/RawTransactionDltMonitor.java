@@ -16,6 +16,8 @@ import org.springframework.stereotype.Component;
  * 운영자가 poison message를 인지하고 수동 재처리할 수 있게 한다.
  */
 @Component
+@ConditionalOnProperty(prefix = "chainwatch.infra", name = "kafka-enabled",
+        havingValue = "true", matchIfMissing = true)
 @ConditionalOnProperty(prefix = "spring.kafka", name = "bootstrap-servers")
 public class RawTransactionDltMonitor {
 

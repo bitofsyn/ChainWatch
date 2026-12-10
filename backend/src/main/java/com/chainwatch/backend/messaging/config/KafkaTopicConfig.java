@@ -1,11 +1,15 @@
 package com.chainwatch.backend.messaging.config;
 
 import org.apache.kafka.clients.admin.NewTopic;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.TopicBuilder;
 
 @Configuration
+@ConditionalOnProperty(prefix = "chainwatch.infra", name = "kafka-enabled",
+        havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(prefix = "spring.kafka", name = "bootstrap-servers")
 public class KafkaTopicConfig {
 
     @Bean

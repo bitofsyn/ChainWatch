@@ -20,6 +20,8 @@ import org.springframework.kafka.support.serializer.JsonDeserializer;
 import org.springframework.util.backoff.FixedBackOff;
 
 @Configuration
+@ConditionalOnProperty(prefix = "chainwatch.infra", name = "kafka-enabled",
+        havingValue = "true", matchIfMissing = true)
 @ConditionalOnProperty(prefix = "spring.kafka", name = "bootstrap-servers")
 public class KafkaConsumerConfig {
 

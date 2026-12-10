@@ -26,6 +26,8 @@ import org.springframework.stereotype.Component;
  * Kafka 미기동/타임아웃 등 조회 실패 시 값을 지어내지 않고 empty를 반환한다.
  */
 @Component
+@ConditionalOnProperty(prefix = "chainwatch.infra", name = "kafka-enabled",
+        havingValue = "true", matchIfMissing = true)
 @ConditionalOnProperty(prefix = "spring.kafka", name = "bootstrap-servers")
 public class KafkaConsumerLagProbe implements DisposableBean {
 

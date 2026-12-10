@@ -20,6 +20,8 @@ import org.springframework.transaction.annotation.Transactional;
  * (transactionId, eventType) 중복 검사를 DetectionService가 수행하므로 재전달에 안전하다.
  */
 @Component
+@ConditionalOnProperty(prefix = "chainwatch.infra", name = "kafka-enabled",
+        havingValue = "true", matchIfMissing = true)
 @ConditionalOnProperty(prefix = "spring.kafka", name = "bootstrap-servers")
 @ConditionalOnProperty(prefix = "chainwatch.detection", name = "mode", havingValue = "kafka")
 public class RawTransactionDetectionConsumer {

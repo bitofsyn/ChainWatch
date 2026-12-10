@@ -48,6 +48,9 @@ public class BlockchainClientConfig {
             CollectorMetrics metrics,
             BackoffRetryExecutor collectorRetryExecutor
     ) {
+        if (!collectorProperties.enabled()) {
+            return new NoOpBlockchainClient("collector is disabled", ethereumProperties.network());
+        }
         BlockchainClient client = createClient(
                 collectorProperties, ethereumProperties, etherscanProperties,
                 web3jProvider, webClientBuilder, mapper
