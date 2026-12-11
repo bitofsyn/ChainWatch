@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ApiError, isServerWakingError } from "../api";
 import { useAuth } from "../contexts/AuthContext";
-import { navigate, roleHomePath } from "../lib/router";
+import { consumePasswordChanged, navigate, roleHomePath } from "../lib/router";
 import { retryWhileWaking } from "../lib/wake";
 import type { DemoRole, User } from "../types";
 
@@ -39,6 +39,7 @@ export function LoginPage({ nextPath }: LoginPageProps) {
   const [busySince, setBusySince] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [error, setError] = useState<string | null>(null);
+  const [passwordChanged] = useState(() => consumePasswordChanged());
 
   // 응답을 기다리는 동안 1초마다 경과 시간을 갱신해, 잠든 서버를 깨우는 1~2분 동안 화면이 멈춘 듯 보이지 않게 한다.
   useEffect(() => {
@@ -156,6 +157,11 @@ export function LoginPage({ nextPath }: LoginPageProps) {
         </div>
 
         <form className="login-form" onSubmit={handleSubmit}>
+          {passwordChanged ? (
+            <div className="banner success" role="status">
+              비밀번호가 변경되었습니다. 새 비밀번호로 다시 로그인해주세요.
+            </div>
+          ) : null}
           <label>
             아이디
             <input

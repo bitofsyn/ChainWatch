@@ -166,7 +166,7 @@ export function AdminUsersSection() {
         <div className="banner success">
           <strong>{issuedPassword.username}</strong>의 임시 비밀번호:{" "}
           <span className="mono">{issuedPassword.password}</span> — 지금만 표시되니 안전한 채널로
-          전달하세요.
+          전달하고, 로그인 후 상단의 <strong>비밀번호 변경</strong>에서 즉시 바꾸도록 안내하세요.
         </div>
       ) : null}
 

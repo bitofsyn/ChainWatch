@@ -106,11 +106,13 @@ class UserServiceTest {
         UserCreateResponse created =
                 userService.create(new UserCreateRequest("svc-reset", UserRole.ANALYST, null, "password123!"));
         UserAccount user = userAccountRepository.findByUsername("svc-reset").orElseThrow();
+        long accessTokenVersion = user.getAccessTokenVersion();
         String rawRefreshToken = refreshTokenService.issue(user);
 
         UserCreateResponse reset = userService.resetPassword(created.user().id(), new PasswordResetRequest(null));
 
         assertThat(reset.initialPassword()).hasSize(16);
+        assertThat(user.getAccessTokenVersion()).isEqualTo(accessTokenVersion + 1);
         assertThatThrownBy(() -> refreshTokenService.rotate(rawRefreshToken))
                 .isInstanceOf(InvalidRefreshTokenException.class);
     }

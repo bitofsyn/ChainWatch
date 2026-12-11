@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { ChangePasswordDialog } from "./ChangePasswordDialog";
 import type { Theme } from "../hooks/useTheme";
 import { useAuth } from "../contexts/AuthContext";
 import { useFeatureFlags, type FeatureFlags } from "../hooks/useFeatureFlags";
@@ -73,6 +74,7 @@ const ROLE_LABELS: Record<string, string> = {
 export function Layout({ route, theme, onToggleTheme, children }: LayoutProps) {
   const { user, logout } = useAuth();
   const flags = useFeatureFlags();
+  const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
 
   async function handleLogout() {
     // 직접 로그아웃한 경우에는 다음 로그인(다른 계정일 수 있음)을 이전 화면으로 보내지 않는다.
@@ -106,6 +108,9 @@ export function Layout({ route, theme, onToggleTheme, children }: LayoutProps) {
               {user.displayName || user.username}
               <small>{ROLE_LABELS[user.role] ?? user.role}</small>
             </span>
+            <button type="button" className="ghost-button" onClick={() => setPasswordDialogOpen(true)}>
+              비밀번호 변경
+            </button>
             <button type="button" className="ghost-button" onClick={handleLogout}>
               로그아웃
             </button>
@@ -127,6 +132,9 @@ export function Layout({ route, theme, onToggleTheme, children }: LayoutProps) {
         </p>
       ) : null}
       <main className="page-body">{children}</main>
+      {user ? (
+        <ChangePasswordDialog open={passwordDialogOpen} onClose={() => setPasswordDialogOpen(false)} />
+      ) : null}
     </div>
   );
 }

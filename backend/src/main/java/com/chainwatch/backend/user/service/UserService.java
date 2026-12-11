@@ -115,6 +115,7 @@ public class UserService {
         boolean generated = request.newPassword() == null || request.newPassword().isBlank();
         String rawPassword = generated ? generatePassword() : request.newPassword();
         UserAccount user = passwordChangeService.changePassword(id, rawPassword);
+        user.invalidateAccessTokens();
         refreshTokenService.revokeAllForUser(user);
         auditLogService.record("USER_PASSWORD_RESET", AUDIT_TARGET_TYPE_USER, user.getUsername(),
                 "Password reset by admin; all sessions revoked");

@@ -8,6 +8,7 @@ import com.chainwatch.backend.auth.api.LoginResponse;
 import com.chainwatch.backend.auth.api.PasswordChangeRequest;
 import com.chainwatch.backend.auth.api.UserSummary;
 import com.chainwatch.backend.auth.exception.AuthenticationRequiredException;
+import com.chainwatch.backend.auth.exception.CurrentPasswordMismatchException;
 import com.chainwatch.backend.auth.exception.InvalidCredentialsException;
 import com.chainwatch.backend.auth.exception.InvalidRefreshTokenException;
 import com.chainwatch.backend.security.JwtTokenProvider;
@@ -147,9 +148,10 @@ public class AuthService {
                 .filter(UserAccount::isActive)
                 .orElseThrow(AuthenticationRequiredException::new);
         if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
-            throw new InvalidCredentialsException();
+            throw new CurrentPasswordMismatchException();
         }
         passwordChangeService.changePassword(user.getId(), request.newPassword());
+        user.invalidateAccessTokens();
         refreshTokenService.revokeAllForUser(user);
         auditLogService.record(AUDIT_ACTION_PASSWORD_CHANGE, AUDIT_TARGET_TYPE_AUTH, user.getUsername(),
                 "Password changed by owner; all sessions revoked");

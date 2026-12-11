@@ -1,6 +1,7 @@
 package com.chainwatch.backend.common.exception;
 
 import com.chainwatch.backend.auth.exception.AuthenticationRequiredException;
+import com.chainwatch.backend.auth.exception.CurrentPasswordMismatchException;
 import com.chainwatch.backend.auth.exception.InvalidCredentialsException;
 import com.chainwatch.backend.auth.exception.InvalidRefreshTokenException;
 import com.chainwatch.backend.user.service.PasswordPolicyException;
@@ -79,6 +80,13 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleInvalidCredentialsException(InvalidCredentialsException exception) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(ApiErrorResponse.of("INVALID_CREDENTIALS", exception.getMessage()));
+    }
+
+    @ExceptionHandler(CurrentPasswordMismatchException.class)
+    public ResponseEntity<ApiErrorResponse> handleCurrentPasswordMismatchException(
+            CurrentPasswordMismatchException exception) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ApiErrorResponse.of("CURRENT_PASSWORD_MISMATCH", exception.getMessage()));
     }
 
     @ExceptionHandler(InvalidRefreshTokenException.class)

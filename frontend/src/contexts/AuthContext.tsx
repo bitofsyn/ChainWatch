@@ -23,6 +23,8 @@ interface AuthContextValue {
   demoLogin: (role: DemoRole) => Promise<User>;
   login: (username: string, password: string) => Promise<User>;
   logout: () => Promise<void>;
+  /** 서버 호출 없이 현재 브라우저의 토큰과 사용자 상태만 지운다. */
+  clearSession: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -91,6 +93,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearTokens();
     setUser(null);
   }, []);
+  const clearSession = useCallback(() => {
+    clearTokens();
+    setUser(null);
+  }, []);
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -100,9 +106,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       canOperate: user?.role === "ADMIN" || user?.role === "ANALYST",
       demoLogin,
       login,
-      logout
+      logout,
+      clearSession
     }),
-    [user, status, demoLogin, login, logout]
+    [user, status, demoLogin, login, logout, clearSession]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

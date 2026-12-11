@@ -36,7 +36,11 @@ import { clearTokens, getAccessToken, getRefreshToken, setTokens } from "./lib/a
 import { suggestsSleepingServer, wakeServers } from "./lib/wake";
 
 export class ApiError extends Error {
-  constructor(public status: number, public serverMessage: string | null = null) {
+  constructor(
+    public status: number,
+    public serverMessage: string | null = null,
+    public serverCode: string | null = null
+  ) {
     super(serverMessage ?? `API request failed: ${status}`);
   }
 }
@@ -89,13 +93,16 @@ async function refreshOnce(): Promise<boolean> {
 
 async function parseError(response: Response): Promise<ApiError> {
   let serverMessage: string | null = null;
+  let serverCode: string | null = null;
   try {
-    const body = (await response.json()) as { message?: string };
+    const body = (await response.json()) as { code?: string; message?: string };
     serverMessage = typeof body.message === "string" ? body.message : null;
+    serverCode = typeof body.code === "string" ? body.code : null;
   } catch {
     serverMessage = null;
+    serverCode = null;
   }
-  return new ApiError(response.status, serverMessage);
+  return new ApiError(response.status, serverMessage, serverCode);
 }
 
 export async function requestJson<T>(url: string, init: RequestInit = {}): Promise<T> {

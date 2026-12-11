@@ -43,6 +43,7 @@ export function normalizeEntryPath(base = "/") {
 }
 
 let explicitLogout = false;
+let passwordChanged = false;
 
 /** 사용자가 직접 로그아웃했음을 표시한다. 세션 만료로 밀려난 경우와 구분하기 위한 1회성 표시다. */
 export function markExplicitLogout() {
@@ -53,6 +54,17 @@ export function markExplicitLogout() {
 export function consumeExplicitLogout(): boolean {
   const value = explicitLogout;
   explicitLogout = false;
+  return value;
+}
+
+/** 비밀번호 변경 후 로그인 화면에 성공 안내를 한 번만 표시한다. */
+export function markPasswordChanged() {
+  passwordChanged = true;
+}
+
+export function consumePasswordChanged(): boolean {
+  const value = passwordChanged;
+  passwordChanged = false;
   return value;
 }
 
