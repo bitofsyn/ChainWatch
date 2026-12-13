@@ -40,6 +40,7 @@ public class SecurityConfig {
             "/api/auth/login",
             "/api/auth/demo",
             "/api/auth/refresh",
+            "/api/auth/password-reset-requests",
             "/api/health",
             "/error",
             "/actuator/health",

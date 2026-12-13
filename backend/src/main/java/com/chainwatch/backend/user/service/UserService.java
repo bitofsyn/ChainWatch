@@ -64,6 +64,7 @@ public class UserService {
         String rawPassword = generated ? generatePassword() : request.initialPassword();
         UserAccount user = passwordChangeService.create(
                 request.username(), rawPassword, request.role(), request.displayName());
+        user.requirePasswordChange();
         auditLogService.record("USER_CREATE", AUDIT_TARGET_TYPE_USER, user.getUsername(),
                 "Created with role " + user.getRole());
         return new UserCreateResponse(UserResponse.from(user), generated ? rawPassword : null);
@@ -115,6 +116,7 @@ public class UserService {
         boolean generated = request.newPassword() == null || request.newPassword().isBlank();
         String rawPassword = generated ? generatePassword() : request.newPassword();
         UserAccount user = passwordChangeService.changePassword(id, rawPassword);
+        user.requirePasswordChange();
         user.invalidateAccessTokens();
         refreshTokenService.revokeAllForUser(user);
         auditLogService.record("USER_PASSWORD_RESET", AUDIT_TARGET_TYPE_USER, user.getUsername(),

@@ -46,6 +46,8 @@ public class AdminPasswordRecoveryService {
         }
 
         UserAccount changed = passwordChanges.changePassword(locked.getId(), new String(rawPassword));
+        // CLI에는 운영자가 확정 비밀번호를 직접 입력하므로 임시 비밀번호 강제 변경 상태를 해제한다.
+        changed.completePasswordChange();
         changed.invalidateAccessTokens();
         // bulk revoke는 flush 후 영속성 컨텍스트를 비우므로 버전 증가를 먼저 반영한다.
         int revokedRefreshTokens = refreshTokens.revokeAllForUser(changed);

@@ -293,6 +293,28 @@ export function changeMyPassword(currentPassword: string, newPassword: string) {
   });
 }
 
+export function submitPasswordResetRequest(username: string) {
+  return requestJson<void>("/api/auth/password-reset-requests", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username })
+  });
+}
+
+export function fetchPasswordResetRequests() {
+  return requestJson<import("./types").PasswordResetRequestItem[]>("/api/admin/password-reset-requests");
+}
+
+export function approvePasswordResetRequest(id: number) {
+  return requestJson<{ request: import("./types").PasswordResetRequestItem; temporaryPassword: string }>(
+    `/api/admin/password-reset-requests/${id}/approve`, { method: "PATCH" });
+}
+
+export function rejectPasswordResetRequest(id: number, note?: string) {
+  return requestJson<import("./types").PasswordResetRequestItem>(
+    `/api/admin/password-reset-requests/${id}/reject`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ note })
+    });
+}
+
 /** ── 사용자 관리 (ADMIN 전용) ───────────────── */
 
 export function fetchUsers() {

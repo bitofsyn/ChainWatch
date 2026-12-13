@@ -34,16 +34,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (header != null && header.startsWith(BEARER_PREFIX)) {
             String token = header.substring(BEARER_PREFIX.length());
             jwtTokenProvider.parse(token).ifPresent(payload -> {
-                boolean current = userAccountRepository.findByUsername(payload.username())
+                var current = userAccountRepository.findByUsername(payload.username())
                         .filter(user -> user.isActive()
-                                && user.getAccessTokenVersion() == payload.accessTokenVersion())
-                        .isPresent();
-                if (!current) {
+                                && user.getAccessTokenVersion() == payload.accessTokenVersion());
+                if (current.isEmpty()) {
                     return;
                 }
-                List<SimpleGrantedAuthority> authorities = payload.roles().stream()
-                        .map(SimpleGrantedAuthority::new)
-                        .toList();
+                List<SimpleGrantedAuthority> authorities = current.get().isPasswordChangeRequired()
+                        ? List.of(new SimpleGrantedAuthority("ROLE_PASSWORD_CHANGE_REQUIRED"))
+                        : payload.roles().stream().map(SimpleGrantedAuthority::new).toList();
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(payload.username(), null, authorities);
                 SecurityContextHolder.getContext().setAuthentication(authentication);

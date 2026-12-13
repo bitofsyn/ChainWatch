@@ -1,0 +1,80 @@
+package com.chainwatch.backend.auth.reset;
+
+import com.chainwatch.backend.audit.service.AuditLogService;
+import com.chainwatch.backend.common.exception.ConflictException;
+import com.chainwatch.backend.common.exception.ResourceNotFoundException;
+import com.chainwatch.backend.user.api.PasswordResetRequest;
+import com.chainwatch.backend.user.api.UserCreateResponse;
+import com.chainwatch.backend.user.domain.UserAccount;
+import com.chainwatch.backend.user.repository.UserAccountRepository;
+import com.chainwatch.backend.user.service.PasswordFingerprintService;
+import com.chainwatch.backend.user.service.UserService;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Locale;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class PasswordResetRequestService {
+    private final PasswordResetRequestRepository requests;
+    private final UserAccountRepository users;
+    private final PasswordFingerprintService fingerprints;
+    private final UserService userService;
+    private final AuditLogService audit;
+
+    public PasswordResetRequestService(PasswordResetRequestRepository requests, UserAccountRepository users,
+            PasswordFingerprintService fingerprints, UserService userService, AuditLogService audit) {
+        this.requests = requests; this.users = users; this.fingerprints = fingerprints;
+        this.userService = userService; this.audit = audit;
+    }
+
+    @Transactional
+    public void submit(String username, String clientIp) {
+        String normalized = username.trim().toLowerCase(Locale.ROOT);
+        String lookup = fingerprints.fingerprint("password-reset:" + normalized);
+        Instant window = Instant.now().minus(1, ChronoUnit.HOURS);
+        if (requests.countByLookupFingerprintAndCreatedAtAfter(lookup, window) >= 3
+                || (clientIp != null && requests.countByClientIpAndCreatedAtAfter(clientIp, window) >= 20)) {
+            return; // 외부 응답은 항상 동일하게 유지한다.
+        }
+        UserAccount user = users.findByUsername(username.trim()).filter(UserAccount::isActive).orElse(null);
+        requests.save(new PasswordResetRequestEntity(user, lookup, clientIp, Instant.now()));
+        audit.record("PASSWORD_RESET_REQUESTED", "AUTH", lookup, "Password reset request received");
+    }
+
+    @Transactional(readOnly = true)
+    public List<PasswordResetDtos.View> list() {
+        return requests.findReviewable().stream().map(PasswordResetDtos.View::from).toList();
+    }
+
+    @Transactional
+    public PasswordResetDtos.Approval approve(Long id, String actor) {
+        PasswordResetRequestEntity request = requirePending(id);
+        UserCreateResponse result = userService.resetPassword(request.getUser().getId(), new PasswordResetRequest(null));
+        request.approve(actor, Instant.now());
+        audit.record("PASSWORD_RESET_REQUEST_APPROVED", "USER", request.getUser().getUsername(),
+                "Identity verified by administrator; temporary password issued once");
+        return new PasswordResetDtos.Approval(PasswordResetDtos.View.from(request), result.initialPassword());
+    }
+
+    @Transactional
+    public PasswordResetDtos.View reject(Long id, String actor, String note) {
+        PasswordResetRequestEntity request = requirePending(id);
+        request.reject(actor, note, Instant.now());
+        audit.record("PASSWORD_RESET_REQUEST_REJECTED", "USER", request.getUser().getUsername(), "Request rejected");
+        return PasswordResetDtos.View.from(request);
+    }
+
+    private PasswordResetRequestEntity requirePending(Long id) {
+        PasswordResetRequestEntity request = requests.findLocked(id)
+                .orElseThrow(() -> new ResourceNotFoundException("비밀번호 초기화 요청을 찾을 수 없습니다."));
+        if (request.getStatus() != PasswordResetStatus.PENDING) throw new ConflictException("이미 처리된 요청입니다.");
+        if (request.getExpiresAt().isBefore(Instant.now())) {
+            request.expire();
+            throw new ConflictException("만료된 요청입니다.");
+        }
+        return request;
+    }
+}

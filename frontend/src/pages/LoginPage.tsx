@@ -4,6 +4,8 @@ import { useAuth } from "../contexts/AuthContext";
 import { consumePasswordChanged, navigate, roleHomePath } from "../lib/router";
 import { retryWhileWaking } from "../lib/wake";
 import type { DemoRole, User } from "../types";
+import { submitPasswordResetRequest } from "../api";
+import { getRememberedUsername, setRememberedUsername } from "../lib/rememberedUsername";
 
 /** 깨어 있는 서버는 1초 안에 답한다. 이보다 오래 걸리면 서버를 깨우는 중이라고 알린다. */
 const SLOW_RESPONSE_NOTICE_SEC = 3;
@@ -33,8 +35,14 @@ const ROLE_GUIDE: { role: string; summary: string; tasks: string }[] = [
 
 export function LoginPage({ nextPath }: LoginPageProps) {
   const { login, demoLogin } = useAuth();
-  const [username, setUsername] = useState("");
+  const remembered = getRememberedUsername();
+  const [username, setUsername] = useState(remembered);
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [rememberUsername, setRememberUsername] = useState(remembered !== "");
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetDone, setResetDone] = useState(false);
   const [busy, setBusy] = useState<"form" | DemoRole | null>(null);
   const [busySince, setBusySince] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -86,7 +94,15 @@ export function LoginPage({ nextPath }: LoginPageProps) {
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    void enter("form", () => login(username, password));
+    setRememberedUsername(username, rememberUsername);
+    void enter("form", () => login(username.trim(), password));
+  }
+
+  async function handleReset(event: FormEvent) {
+    event.preventDefault(); setResetBusy(true); setError(null);
+    try { await submitPasswordResetRequest(username.trim()); setResetDone(true); }
+    catch { setError("요청을 처리하지 못했습니다. 잠시 후 다시 시도해주세요."); }
+    finally { setResetBusy(false); }
   }
 
   function handleDemo(role: DemoRole) {
@@ -162,9 +178,10 @@ export function LoginPage({ nextPath }: LoginPageProps) {
               비밀번호가 변경되었습니다. 새 비밀번호로 다시 로그인해주세요.
             </div>
           ) : null}
-          <label>
+          <label htmlFor="login-username">
             아이디
             <input
+              id="login-username"
               type="text"
               value={username}
               onChange={(event) => setUsername(event.target.value)}
@@ -172,16 +189,24 @@ export function LoginPage({ nextPath }: LoginPageProps) {
               required
             />
           </label>
-          <label>
+          <label htmlFor="login-password">
             비밀번호
-            <input
-              type="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              autoComplete="current-password"
-              required
-            />
+            <span className="password-input-wrap">
+              <input id="login-password" type={showPassword ? "text" : "password"} value={password}
+                onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required />
+              <button type="button" className="password-visibility" onClick={() => setShowPassword((v) => !v)}
+                aria-label={`비밀번호 ${showPassword ? "숨기기" : "표시"}`} aria-pressed={showPassword}>
+                {showPassword ? "숨기기" : "보기"}
+              </button>
+            </span>
           </label>
+          <div className="login-options">
+            <label className="checkbox-label"><input type="checkbox" checked={rememberUsername}
+              onChange={(event) => { setRememberUsername(event.target.checked); if (!event.target.checked) setRememberedUsername("", false); }} /> 아이디 기억하기</label>
+            <button type="button" className="text-button" onClick={() => { setResetOpen(true); setResetDone(false); }}>
+              비밀번호를 잊으셨나요?
+            </button>
+          </div>
           {busy === "form" ? wakingNotice : null}
           {error ? (
             <div className="banner error" role="alert">
@@ -193,6 +218,19 @@ export function LoginPage({ nextPath }: LoginPageProps) {
           </button>
         </form>
         <p className="login-hint">관리자 계정은 둘러보기로 제공하지 않습니다.</p>
+        {resetOpen ? <div className="dialog-backdrop" role="presentation">
+          <section className="password-dialog panel-card" role="dialog" aria-modal="true" aria-labelledby="reset-title">
+            <div className="section-head"><div><p className="eyebrow">계정 복구</p><h2 id="reset-title">비밀번호 초기화 요청</h2></div>
+              <button type="button" className="ghost-button" onClick={() => setResetOpen(false)}>닫기</button></div>
+            {resetDone ? <div className="banner success" role="status">계정이 유효한 경우 관리자에게 요청이 전달됩니다. 관리자에게 별도 채널로 본인 확인을 요청해주세요.</div> :
+              <form className="login-form" onSubmit={handleReset}>
+                <label htmlFor="reset-username">아이디<input id="reset-username" value={username}
+                  onChange={(event) => setUsername(event.target.value)} autoComplete="username" required /></label>
+                <p className="login-hint">보안을 위해 계정 존재 여부는 안내하지 않습니다.</p>
+                <button className="primary-button" disabled={resetBusy}>{resetBusy ? "요청 중…" : "초기화 요청"}</button>
+              </form>}
+          </section>
+        </div> : null}
       </section>
     </div>
   );

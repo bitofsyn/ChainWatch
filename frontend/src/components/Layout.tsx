@@ -133,7 +133,8 @@ export function Layout({ route, theme, onToggleTheme, children }: LayoutProps) {
       ) : null}
       <main className="page-body">{children}</main>
       {user ? (
-        <ChangePasswordDialog open={passwordDialogOpen} onClose={() => setPasswordDialogOpen(false)} />
+        <ChangePasswordDialog open={passwordDialogOpen || user.passwordChangeRequired}
+          required={user.passwordChangeRequired} onClose={() => setPasswordDialogOpen(false)} />
       ) : null}
     </div>
   );

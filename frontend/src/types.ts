@@ -177,6 +177,13 @@ export interface User {
   username: string;
   role: Role;
   displayName: string | null;
+  passwordChangeRequired: boolean;
+}
+
+export interface PasswordResetRequestItem {
+  id: number; username: string; displayName: string | null; status: string;
+  createdAt: string; expiresAt: string; reviewedAt: string | null;
+  reviewedBy: string | null; reviewNote: string | null;
 }
 
 export interface LoginResult {

@@ -6,9 +6,11 @@ import com.chainwatch.backend.user.domain.UserAccount;
 public record UserSummary(
         String username,
         String role,
-        String displayName
+        String displayName,
+        boolean passwordChangeRequired
 ) {
     public static UserSummary from(UserAccount user) {
-        return new UserSummary(user.getUsername(), user.getRole().name(), user.getDisplayName());
+        return new UserSummary(user.getUsername(), user.getRole().name(), user.getDisplayName(),
+                user.isPasswordChangeRequired());
     }
 }

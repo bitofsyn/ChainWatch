@@ -12,6 +12,7 @@ import {
 interface ChangePasswordDialogProps {
   open: boolean;
   onClose: () => void;
+  required?: boolean;
 }
 
 interface PasswordFieldProps {
@@ -50,7 +51,7 @@ function PasswordField({ id, label, value, autoComplete, onChange }: PasswordFie
   );
 }
 
-export function ChangePasswordDialog({ open, onClose }: ChangePasswordDialogProps) {
+export function ChangePasswordDialog({ open, onClose, required = false }: ChangePasswordDialogProps) {
   const { clearSession } = useAuth();
   const formId = useId();
   const [currentPassword, setCurrentPassword] = useState("");
@@ -64,13 +65,13 @@ export function ChangePasswordDialog({ open, onClose }: ChangePasswordDialogProp
       return undefined;
     }
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !busy) {
+      if (event.key === "Escape" && !busy && !required) {
         onClose();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, busy, onClose]);
+  }, [open, busy, required, onClose]);
 
   useEffect(() => {
     if (!open) {
@@ -115,7 +116,7 @@ export function ChangePasswordDialog({ open, onClose }: ChangePasswordDialogProp
 
   return (
     <div className="dialog-backdrop" role="presentation" onMouseDown={(event) => {
-      if (event.target === event.currentTarget && !busy) onClose();
+      if (event.target === event.currentTarget && !busy && !required) onClose();
     }}>
       <section className="password-dialog panel-card" role="dialog" aria-modal="true" aria-labelledby={`${formId}-title`}>
         <div className="section-head">
@@ -123,9 +124,7 @@ export function ChangePasswordDialog({ open, onClose }: ChangePasswordDialogProp
             <p className="eyebrow">계정 보안</p>
             <h2 id={`${formId}-title`}>비밀번호 변경</h2>
           </div>
-          <button type="button" className="ghost-button" onClick={onClose} disabled={busy} aria-label="닫기">
-            닫기
-          </button>
+          {!required ? <button type="button" className="ghost-button" onClick={onClose} disabled={busy} aria-label="닫기">닫기</button> : null}
         </div>
         <p className="page-lede password-policy-hint">
           {PASSWORD_MIN_LENGTH}–{PASSWORD_MAX_LENGTH}자로 입력하세요. 최근 5개 또는 최근 3개월 이내 사용한 비밀번호는 재사용할 수 없습니다.
@@ -138,8 +137,9 @@ export function ChangePasswordDialog({ open, onClose }: ChangePasswordDialogProp
           <PasswordField id={`${formId}-confirmation`} label="새 비밀번호 확인" value={confirmation}
             autoComplete="new-password" onChange={setConfirmation} />
           {error ? <div className="banner error" role="alert">{error}</div> : null}
+          {required ? <div className="banner info" role="status">임시 비밀번호를 변경해야 다른 기능을 사용할 수 있습니다.</div> : null}
           <div className="dialog-actions">
-            <button type="button" className="ghost-button" onClick={onClose} disabled={busy}>취소</button>
+            {!required ? <button type="button" className="ghost-button" onClick={onClose} disabled={busy}>취소</button> : null}
             <button type="submit" className="primary-button" disabled={busy}>
               {busy ? "변경 중…" : "비밀번호 변경"}
             </button>

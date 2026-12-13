@@ -151,6 +151,7 @@ public class AuthService {
             throw new CurrentPasswordMismatchException();
         }
         passwordChangeService.changePassword(user.getId(), request.newPassword());
+        user.completePasswordChange();
         user.invalidateAccessTokens();
         refreshTokenService.revokeAllForUser(user);
         auditLogService.record(AUDIT_ACTION_PASSWORD_CHANGE, AUDIT_TARGET_TYPE_AUTH, user.getUsername(),

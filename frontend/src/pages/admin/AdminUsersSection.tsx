@@ -5,6 +5,7 @@ import type { Role, UserAccountItem } from "../../types";
 import { useAuth } from "../../contexts/AuthContext";
 import { formatFullDate } from "../../lib/format";
 import { DataState } from "../../components/DataState";
+import { PasswordResetRequestsPanel } from "./PasswordResetRequestsPanel";
 
 const ROLE_LABELS: Record<Role, string> = {
   ADMIN: "관리자",
@@ -156,6 +157,7 @@ export function AdminUsersSection() {
 
   return (
     <>
+      <PasswordResetRequestsPanel />
       <p className="hint-text">
         운영 콘솔 계정을 발급·관리합니다. 자가입은 없으며 모든 계정은 여기서 ADMIN이 발급합니다.
         비활성화·비밀번호 초기화 시 해당 사용자의 모든 로그인 세션이 즉시 종료됩니다.

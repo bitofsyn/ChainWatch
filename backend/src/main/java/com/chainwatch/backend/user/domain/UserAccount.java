@@ -63,6 +63,9 @@ public class UserAccount {
     @Column(name = "access_token_version")
     private Long accessTokenVersion;
 
+    @Column(name = "password_change_required", nullable = false, columnDefinition = "boolean default false")
+    private boolean passwordChangeRequired;
+
     protected UserAccount() {
     }
 
@@ -90,6 +93,12 @@ public class UserAccount {
         this.passwordHash = newPasswordHash;
         this.currentPasswordFingerprint = fingerprint;
     }
+
+    public void requirePasswordChange() { this.passwordChangeRequired = true; }
+
+    public void completePasswordChange() { this.passwordChangeRequired = false; }
+
+    public boolean isPasswordChangeRequired() { return passwordChangeRequired; }
 
     public void setCurrentPasswordFingerprint(String fingerprint) {
         this.currentPasswordFingerprint = fingerprint;
