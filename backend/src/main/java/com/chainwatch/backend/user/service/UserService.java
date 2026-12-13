@@ -2,6 +2,8 @@ package com.chainwatch.backend.user.service;
 
 import com.chainwatch.backend.audit.service.AuditLogService;
 import com.chainwatch.backend.auth.service.RefreshTokenService;
+import com.chainwatch.backend.auth.reset.PasswordResetRequestRepository;
+import com.chainwatch.backend.auth.reset.PasswordResetStatus;
 import com.chainwatch.backend.common.exception.ConflictException;
 import com.chainwatch.backend.common.exception.ResourceNotFoundException;
 import com.chainwatch.backend.user.api.PasswordResetRequest;
@@ -34,18 +36,21 @@ public class UserService {
     private final RefreshTokenService refreshTokenService;
     private final PasswordChangeService passwordChangeService;
     private final AuditLogService auditLogService;
+    private final PasswordResetRequestRepository passwordResetRequests;
     private final SecureRandom secureRandom = new SecureRandom();
 
     public UserService(
             UserAccountRepository userAccountRepository,
             RefreshTokenService refreshTokenService,
             AuditLogService auditLogService,
-            PasswordChangeService passwordChangeService
+            PasswordChangeService passwordChangeService,
+            PasswordResetRequestRepository passwordResetRequests
     ) {
         this.userAccountRepository = userAccountRepository;
         this.refreshTokenService = refreshTokenService;
         this.auditLogService = auditLogService;
         this.passwordChangeService = passwordChangeService;
+        this.passwordResetRequests = passwordResetRequests;
     }
 
     @Transactional(readOnly = true)
@@ -113,14 +118,33 @@ public class UserService {
     /** ADMIN의 비밀번호 초기화. 대상 사용자의 모든 세션을 폐기한다. */
     @Transactional
     public UserCreateResponse resetPassword(Long id, PasswordResetRequest request) {
+        return resetPassword(id, request, null);
+    }
+
+    @Transactional
+    public UserCreateResponse resetPasswordForApprovedRequest(
+            Long id, PasswordResetRequest request, Long approvedRequestId) {
+        return resetPassword(id, request, approvedRequestId);
+    }
+
+    private UserCreateResponse resetPassword(Long id, PasswordResetRequest request, Long approvedRequestId) {
         boolean generated = request.newPassword() == null || request.newPassword().isBlank();
         String rawPassword = generated ? generatePassword() : request.newPassword();
         UserAccount user = passwordChangeService.changePassword(id, rawPassword);
         user.requirePasswordChange();
         user.invalidateAccessTokens();
         refreshTokenService.revokeAllForUser(user);
+        java.time.Instant now = java.time.Instant.now();
+        int cancelledRequests = approvedRequestId == null
+                ? passwordResetRequests.cancelPendingForUser(user.getId(), now, "admin-password-reset",
+                        "Superseded by administrator password reset",
+                        PasswordResetStatus.PENDING, PasswordResetStatus.CANCELLED)
+                : passwordResetRequests.cancelPendingForUserExcept(user.getId(), approvedRequestId, now,
+                        "admin-password-reset", "Superseded by approved password reset request",
+                        PasswordResetStatus.PENDING, PasswordResetStatus.CANCELLED);
         auditLogService.record("USER_PASSWORD_RESET", AUDIT_TARGET_TYPE_USER, user.getUsername(),
-                "Password reset by admin; all sessions revoked");
+                "Password reset by admin; all sessions revoked; cancelled " + cancelledRequests
+                        + " pending reset request(s)");
         return new UserCreateResponse(UserResponse.from(user), generated ? rawPassword : null);
     }
 

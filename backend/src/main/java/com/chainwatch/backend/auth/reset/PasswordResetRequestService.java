@@ -40,19 +40,34 @@ public class PasswordResetRequestService {
             return; // 외부 응답은 항상 동일하게 유지한다.
         }
         UserAccount user = users.findByUsername(username.trim()).filter(UserAccount::isActive).orElse(null);
+        if (user != null) {
+            // 사용자 행 잠금으로 같은 계정의 동시 요청을 직렬화한다. 별도 DB 제약 없이 기존 데이터와 호환된다.
+            user = users.findLockedById(user.getId()).filter(UserAccount::isActive).orElse(null);
+            if (user != null) {
+                Instant now = Instant.now();
+                requests.expirePendingForUser(
+                        user.getId(), now, PasswordResetStatus.PENDING, PasswordResetStatus.EXPIRED);
+                if (requests.existsByUserIdAndStatusAndExpiresAtAfter(
+                        user.getId(), PasswordResetStatus.PENDING, now)) {
+                    return;
+                }
+            }
+        }
         requests.save(new PasswordResetRequestEntity(user, lookup, clientIp, Instant.now()));
         audit.record("PASSWORD_RESET_REQUESTED", "AUTH", lookup, "Password reset request received");
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public List<PasswordResetDtos.View> list() {
+        requests.expirePending(Instant.now(), PasswordResetStatus.PENDING, PasswordResetStatus.EXPIRED);
         return requests.findReviewable().stream().map(PasswordResetDtos.View::from).toList();
     }
 
     @Transactional
     public PasswordResetDtos.Approval approve(Long id, String actor) {
         PasswordResetRequestEntity request = requirePending(id);
-        UserCreateResponse result = userService.resetPassword(request.getUser().getId(), new PasswordResetRequest(null));
+        UserCreateResponse result = userService.resetPasswordForApprovedRequest(
+                request.getUser().getId(), new PasswordResetRequest(null), request.getId());
         request.approve(actor, Instant.now());
         audit.record("PASSWORD_RESET_REQUEST_APPROVED", "USER", request.getUser().getUsername(),
                 "Identity verified by administrator; temporary password issued once");

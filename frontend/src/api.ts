@@ -105,7 +105,11 @@ async function parseError(response: Response): Promise<ApiError> {
   return new ApiError(response.status, serverMessage, serverCode);
 }
 
-export async function requestJson<T>(url: string, init: RequestInit = {}): Promise<T> {
+export async function requestJson<T>(
+  url: string,
+  init: RequestInit = {},
+  options: { allowEmptyResponse?: boolean } = {}
+): Promise<T> {
   const doFetch = async (): Promise<Response> => {
     const headers = new Headers(init.headers);
     const token = getAccessToken();
@@ -147,10 +151,14 @@ export async function requestJson<T>(url: string, init: RequestInit = {}): Promi
     throw await parseError(response);
   }
 
-  if (response.status === 204) {
-    return undefined as T;
+  const text = await response.text();
+  if (text.trim().length === 0) {
+    if (options.allowEmptyResponse) {
+      return undefined as T;
+    }
+    throw new SyntaxError(`Expected a JSON response from ${url}, but the response body was empty`);
   }
-  return response.json() as Promise<T>;
+  return JSON.parse(text) as T;
 }
 
 export function fetchHealth() {
@@ -278,7 +286,7 @@ export function logoutSession(refreshToken: string) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ refreshToken })
-  });
+  }, { allowEmptyResponse: true });
 }
 
 export function fetchMe() {
@@ -290,13 +298,13 @@ export function changeMyPassword(currentPassword: string, newPassword: string) {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ currentPassword, newPassword })
-  });
+  }, { allowEmptyResponse: true });
 }
 
 export function submitPasswordResetRequest(username: string) {
   return requestJson<void>("/api/auth/password-reset-requests", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username })
-  });
+  }, { allowEmptyResponse: true });
 }
 
 export function fetchPasswordResetRequests() {
