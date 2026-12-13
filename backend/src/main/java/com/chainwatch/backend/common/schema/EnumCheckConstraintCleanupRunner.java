@@ -35,7 +35,8 @@ public class EnumCheckConstraintCleanupRunner implements ApplicationRunner {
             "detection_events_risk_level_check",
             "transactions_network_check",
             "user_accounts_role_check",
-            "ai_analysis_reports_status_check"
+            "ai_analysis_reports_status_check",
+            "password_reset_requests_status_check"
     );
 
     private final JdbcTemplate jdbcTemplate;
@@ -71,6 +72,9 @@ public class EnumCheckConstraintCleanupRunner implements ApplicationRunner {
         }
         if (constraint.startsWith("ai_analysis_reports_")) {
             return "ai_analysis_reports";
+        }
+        if (constraint.startsWith("password_reset_requests_")) {
+            return "password_reset_requests";
         }
         // 폴백: 마지막 세 토큰(_x_check) 이전까지를 테이블명으로 간주
         return constraint.replace("_check", "").replaceAll("_[^_]+$", "");

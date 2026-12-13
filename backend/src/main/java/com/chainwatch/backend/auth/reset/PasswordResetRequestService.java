@@ -65,10 +65,17 @@ public class PasswordResetRequestService {
 
     @Transactional
     public PasswordResetDtos.Approval approve(Long id, String actor) {
+        // submit()과 동일하게 사용자 → 요청 순서로 잠가 교착을 방지한다.
+        Long userId = requests.findUserId(id)
+                .orElseThrow(() -> new ResourceNotFoundException("비밀번호 초기화 요청을 찾을 수 없습니다."));
+        users.findLockedById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다."));
         PasswordResetRequestEntity request = requirePending(id);
         UserCreateResponse result = userService.resetPasswordForApprovedRequest(
                 request.getUser().getId(), new PasswordResetRequest(null), request.getId());
         request.approve(actor, Instant.now());
+        // 같은 트랜잭션의 벌크 CANCELLED 갱신 뒤에도 승인 대상의 상태 변경이 반드시 DB에 반영되게 한다.
+        requests.saveAndFlush(request);
         audit.record("PASSWORD_RESET_REQUEST_APPROVED", "USER", request.getUser().getUsername(),
                 "Identity verified by administrator; temporary password issued once");
         return new PasswordResetDtos.Approval(PasswordResetDtos.View.from(request), result.initialPassword());

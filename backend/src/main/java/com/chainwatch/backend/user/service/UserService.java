@@ -86,6 +86,8 @@ public class UserService {
             }
             appendChange(changes, "role " + user.getRole() + "→" + request.role());
             user.changeRole(request.role());
+            invalidateSessions(user);
+            appendChange(changes, "all sessions revoked");
         }
         if (request.displayName() != null && !request.displayName().equals(user.getDisplayName())) {
             appendChange(changes, "displayName");
@@ -100,7 +102,7 @@ public class UserService {
                     requireAnotherActiveAdmin(user, "마지막 활성 ADMIN은 비활성화할 수 없습니다.");
                 }
                 user.deactivate();
-                refreshTokenService.revokeAllForUser(user);
+                invalidateSessions(user);
                 appendChange(changes, "deactivated (all sessions revoked)");
                 auditLogService.record("USER_DEACTIVATE", AUDIT_TARGET_TYPE_USER, user.getUsername(), changes.toString());
                 return UserResponse.from(user);
@@ -159,6 +161,12 @@ public class UserService {
         if (targetCountsAsActiveAdmin && activeAdmins <= 1) {
             throw new ConflictException(message);
         }
+    }
+
+    /** 권한·활성 상태 변경은 기존 JWT의 권한 재사용을 막기 위해 두 토큰 계층을 함께 폐기한다. */
+    private void invalidateSessions(UserAccount user) {
+        user.invalidateAccessTokens();
+        refreshTokenService.revokeAllForUser(user);
     }
 
     private static void appendChange(StringBuilder changes, String change) {

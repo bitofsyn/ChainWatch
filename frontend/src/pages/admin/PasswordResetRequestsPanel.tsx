@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { approvePasswordResetRequest, fetchPasswordResetRequests, rejectPasswordResetRequest } from "../../api";
+import { ApiError, approvePasswordResetRequest, fetchPasswordResetRequests, rejectPasswordResetRequest } from "../../api";
 import type { PasswordResetRequestItem } from "../../types";
 import { formatFullDate } from "../../lib/format";
 
@@ -14,7 +14,14 @@ export function PasswordResetRequestsPanel() {
     if (!window.confirm(`${item.username}의 본인 확인을 완료했고 임시 비밀번호를 발급할까요?`)) return;
     setBusy(item.id); setError(null); setIssued(null);
     try { const result = await approvePasswordResetRequest(item.id); setIssued({ username: item.username, password: result.temporaryPassword }); await load(); }
-    catch { setError("요청 승인에 실패했습니다."); } finally { setBusy(null); }
+    catch (cause) {
+      if (cause instanceof ApiError && (cause.status === 404 || cause.status === 409)) {
+        setError("이미 처리되었거나 만료된 요청입니다. 목록을 새로고침했습니다.");
+        await load();
+      } else {
+        setError("요청을 승인하지 못했습니다. 잠시 후 다시 시도하고 계속되면 서버 로그를 확인하세요.");
+      }
+    } finally { setBusy(null); }
   }
   async function reject(item: PasswordResetRequestItem) {
     const note = window.prompt("거절 메모(선택)") ?? undefined;

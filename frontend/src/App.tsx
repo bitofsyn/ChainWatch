@@ -83,6 +83,7 @@ export default function App() {
 
   const onLogin = isLoginRoute(route);
   const adminSection = matchAdminSection(route);
+  const forcedPasswordChange = user?.passwordChangeRequired === true;
   // 조회자는 운영 화면에 들어갈 수 없다. 서버도 같은 규칙으로 막지만 빈 화면 대신 첫 화면으로 돌려보낸다.
   const forbidden =
     user?.role === "VIEWER" && (adminSection != null || route === "/work");
@@ -108,6 +109,8 @@ export default function App() {
     <Layout route={route} theme={theme} onToggleTheme={toggleTheme}>
       {waiting ? (
         <div className="data-state">세션 확인 중…</div>
+      ) : forcedPasswordChange ? (
+        <div className="data-state">비밀번호를 변경하면 서비스를 이용할 수 있습니다.</div>
       ) : (
         <ErrorBoundary resetKey={route}>{resolvePage(route)}</ErrorBoundary>
       )}

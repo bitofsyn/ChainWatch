@@ -83,10 +83,27 @@ class UserServiceTest {
         UserCreateResponse created =
                 userService.create(new UserCreateRequest("svc-deact", UserRole.ANALYST, null, "password123!"));
         UserAccount user = userAccountRepository.findByUsername("svc-deact").orElseThrow();
+        long accessTokenVersion = user.getAccessTokenVersion();
         String rawRefreshToken = refreshTokenService.issue(user);
 
         userService.update(created.user().id(), new UserUpdateRequest(null, null, false), "admin");
 
+        assertThatThrownBy(() -> refreshTokenService.rotate(rawRefreshToken))
+                .isInstanceOf(InvalidRefreshTokenException.class);
+        assertThat(user.getAccessTokenVersion()).isEqualTo(accessTokenVersion + 1);
+    }
+
+    @Test
+    void roleChangeInvalidatesAccessAndRefreshTokens() {
+        UserCreateResponse created =
+                userService.create(new UserCreateRequest("svc-role", UserRole.ANALYST, null, "password123!"));
+        UserAccount user = userAccountRepository.findByUsername("svc-role").orElseThrow();
+        long accessTokenVersion = user.getAccessTokenVersion();
+        String rawRefreshToken = refreshTokenService.issue(user);
+
+        userService.update(created.user().id(), new UserUpdateRequest(UserRole.VIEWER, null, null), "admin");
+
+        assertThat(user.getAccessTokenVersion()).isEqualTo(accessTokenVersion + 1);
         assertThatThrownBy(() -> refreshTokenService.rotate(rawRefreshToken))
                 .isInstanceOf(InvalidRefreshTokenException.class);
     }

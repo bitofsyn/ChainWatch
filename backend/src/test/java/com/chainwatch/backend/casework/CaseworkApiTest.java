@@ -34,6 +34,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @SpringBootTest(properties = {
         "chainwatch.security.jwt-enabled=true",
         "chainwatch.security.jwt-secret=test-secret-key-for-casework-api-tests-0123456789abcdef",
+        "chainwatch.demo.login-enabled=true",
         // 이 테스트는 브로커 없이 탐지 서비스를 직접 호출한다.
         "chainwatch.infra.kafka-enabled=false"
 })

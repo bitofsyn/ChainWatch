@@ -31,7 +31,8 @@ import org.springframework.test.web.servlet.MvcResult;
  */
 @SpringBootTest(properties = {
         "chainwatch.security.jwt-enabled=true",
-        "chainwatch.security.jwt-secret=test-secret-key-for-role-authorization-tests-0123456789"
+        "chainwatch.security.jwt-secret=test-secret-key-for-role-authorization-tests-0123456789",
+        "chainwatch.demo.login-enabled=true"
 })
 @AutoConfigureMockMvc
 class SecurityRoleAuthorizationTest {

@@ -41,6 +41,8 @@ public interface PasswordResetRequestRepository extends JpaRepository<PasswordRe
             @Param("pending") PasswordResetStatus pending, @Param("cancelled") PasswordResetStatus cancelled);
     @Query("select r from PasswordResetRequestEntity r join fetch r.user where r.user is not null order by r.createdAt desc")
     List<PasswordResetRequestEntity> findReviewable();
+    @Query("select r.user.id from PasswordResetRequestEntity r where r.id = :id")
+    Optional<Long> findUserId(@Param("id") Long id);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from PasswordResetRequestEntity r join fetch r.user where r.id = :id")
     Optional<PasswordResetRequestEntity> findLocked(@Param("id") Long id);

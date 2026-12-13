@@ -80,6 +80,11 @@ class PasswordResetRequestApiTest {
                 .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
                 .andReturn().getResponse().getContentAsString();
         String temporary = json.readTree(approved).get("temporaryPassword").asText();
+        org.assertj.core.api.Assertions.assertThat(resetRequestRepository.findById(id).orElseThrow().getStatus())
+                .isEqualTo(PasswordResetStatus.APPROVED);
+        mvc.perform(patch("/api/admin/password-reset-requests/" + id + "/approve")
+                        .header("Authorization", "Bearer " + admin))
+                .andExpect(status().isConflict());
         org.assertj.core.api.Assertions.assertThat(resetRequestRepository.findById(duplicateId).orElseThrow().getStatus())
                 .isEqualTo(PasswordResetStatus.CANCELLED);
         mvc.perform(patch("/api/admin/password-reset-requests/" + duplicateId + "/approve")
