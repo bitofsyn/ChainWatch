@@ -1,5 +1,6 @@
 package com.chainwatch.backend.analysis.config;
 
+import com.chainwatch.backend.auth.demo.DemoDataContext;
 import java.util.concurrent.ThreadPoolExecutor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -24,6 +25,8 @@ public class AiAnalysisAsyncConfig {
         executor.setMaxPoolSize(4);
         executor.setQueueCapacity(100);
         executor.setThreadNamePrefix("ai-analysis-");
+        // 요청 스레드의 체험 여부를 넘긴다. 빠뜨리면 체험 세션의 작업이 운영 데이터에 쓰일 수 있다.
+        executor.setTaskDecorator(DemoDataContext::propagate);
         executor.setRejectedExecutionHandler(new ThreadPoolExecutor.CallerRunsPolicy());
         executor.initialize();
         return executor;

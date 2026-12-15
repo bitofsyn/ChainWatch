@@ -7,6 +7,7 @@ import com.chainwatch.backend.analysis.config.AiAnalysisProperties;
 import com.chainwatch.backend.analysis.domain.AiAnalysisReport;
 import com.chainwatch.backend.analysis.domain.AnalysisStatus;
 import com.chainwatch.backend.analysis.repository.AiAnalysisReportRepository;
+import com.chainwatch.backend.auth.demo.DemoDataContext;
 import com.chainwatch.backend.common.exception.ResourceNotFoundException;
 import com.chainwatch.backend.common.metrics.ChainWatchMetrics;
 import com.chainwatch.backend.event.domain.DetectionEvent;
@@ -42,6 +43,12 @@ public class AiAnalysisService {
     public AiAnalysisReport analyzeEvent(Long eventId) {
         DetectionEvent event = detectionEventRepository.findById(eventId)
                 .orElseThrow(() -> new ResourceNotFoundException("Detection event not found: " + eventId));
+
+        if (DemoDataContext.isActive()) {
+            // 둘러보기 세션은 외부 AI를 부르지 않는다. 결과는 체험 데이터에만 저장된다.
+            return upsertReport(event, AnalysisStatus.COMPLETED, DemoAiAnalysisSample.report(event), null,
+                    DemoAiAnalysisSample.structuredJson(event), DemoAiAnalysisSample.PROVIDER, DemoAiAnalysisSample.MODEL);
+        }
 
         long startedNanos = System.nanoTime();
         AiAnalysisResult result = aiAnalysisClient.analyze(toRequest(event));
@@ -101,7 +108,9 @@ public class AiAnalysisService {
         String storedPromptSummary = truncate(event.getSummary(), 1000);
         String storedReport = report != null ? truncate(report, 2000) : null;
         String storedRawResponse = rawResponse != null ? truncate(rawResponse, 4000) : null;
-        metrics.recordAiAnalysis(status.name());
+        if (!DemoDataContext.isActive()) {
+            metrics.recordAiAnalysis(status.name());
+        }
         Instant analyzedAt = Instant.now();
         return aiAnalysisReportRepository.findByDetectionEventId(event.getId())
                 .map(existing -> {

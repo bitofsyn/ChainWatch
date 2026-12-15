@@ -12,7 +12,7 @@
 
 수동으로 배포할 때는 홈서버에서 `deploy/deploy-home-server.sh <커밋 SHA 40자>`를 실행합니다. 해당 SHA의 이미지가 GHCR에 게시되어 있어야 합니다.
 
-공개 환경에서는 JWT 인증을 켜고 백엔드 컨테이너에 `CHAINWATCH_DEMO_LOGIN_ENABLED=false`를 유지합니다. 발급한 계정으로 로그인합니다. 격리된 데모 환경에서 `true`로 바꾸면 조회자와 분석가 둘러보기가 함께 활성화됩니다. 분석가 세션으로 이벤트 상태 변경, 담당자 지정, 코멘트, AI 분석 요청을 할 수 있습니다.
+공개 환경에서는 JWT 인증을 켭니다. `CHAINWATCH_DEMO_LOGIN_ENABLED=true`면 조회자와 분석가 둘러보기가 함께 활성화됩니다. 둘러보기 세션은 운영 데이터와 분리된 체험 스키마만 쓰므로 분석가 체험의 상태 변경·코멘트·AI 분석 요청은 운영 데이터에 반영되지 않습니다. 체험 스키마는 DB 연결마다 기본 스키마를 바꿔 나누므로, DB는 연결 풀러(Neon의 `-pooler` 주소, PgBouncer 트랜잭션 모드)를 거치지 않는 직접 연결이어야 합니다. 풀러 주소가 감지되면 둘러보기가 자동으로 꺼집니다.
 
 홈서버에서 `docker ps --filter name=chainwatch --format '{{.Names}} {{.Image}} {{.Status}}'`로 실행 중인 이미지 태그를 확인하고 `curl --fail http://127.0.0.1:18080/api/health`로 백엔드 상태를 확인합니다. Web UI 프록시 경유 상태는 `http://127.0.0.1:8088/api/health`에서 확인합니다. `commit`이 `unknown`이면 이미지 태그와 배포 기록에서 실행 버전을 확인합니다.
 
@@ -20,7 +20,7 @@
 
 `main`의 CI가 성공하면 CD 워크플로가 GHCR에 이미지를 게시합니다. 저장소 변수를 설정하면 프런트엔드를 Cloudflare Workers에, 백엔드를 Render에도 배포합니다.
 
-Render Blueprint에는 `CHAINWATCH_DEMO_LOGIN_ENABLED=false`가 지정되어 있습니다. 이미 만든 서비스는 Environment에서 값을 확인하고, 변경했다면 백엔드를 재배포합니다.
+Render Blueprint에는 `CHAINWATCH_DEMO_LOGIN_ENABLED=true`가 지정되어 있습니다. 이미 만든 서비스는 Environment에서 값을 확인하고, 변경했다면 백엔드를 재배포합니다.
 
 ```mermaid
 flowchart LR

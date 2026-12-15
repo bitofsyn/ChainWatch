@@ -19,10 +19,14 @@ import com.chainwatch.backend.event.repository.DetectionEventRepository;
 import com.chainwatch.backend.security.JwtTokenProvider;
 import com.chainwatch.backend.transaction.domain.Transaction;
 import com.chainwatch.backend.transaction.repository.TransactionRepository;
+import com.chainwatch.backend.user.domain.UserAccount;
+import com.chainwatch.backend.user.domain.UserRole;
+import com.chainwatch.backend.user.repository.UserAccountRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -59,6 +63,16 @@ class CaseworkApiTest {
     private ExcludedAddressRegistry registry;
     @Autowired
     private DetectionService detectionService;
+    @Autowired
+    private UserAccountRepository userAccountRepository;
+
+    /** 일반 조회자 계정. 둘러보기 계정(demo-viewer)은 체험 데이터만 보므로 권한 확인용으로 쓰지 않는다. */
+    @BeforeEach
+    void createViewer() {
+        if (userAccountRepository.findByUsername("viewer").isEmpty()) {
+            userAccountRepository.save(new UserAccount("viewer", "{noop}unused", UserRole.VIEWER, "조회자"));
+        }
+    }
 
     @AfterEach
     void cleanUp() {
@@ -78,7 +92,7 @@ class CaseworkApiTest {
     }
 
     private String viewer() {
-        return "Bearer " + jwtTokenProvider.createToken("demo-viewer", List.of("ROLE_VIEWER"));
+        return "Bearer " + jwtTokenProvider.createToken("viewer", List.of("ROLE_VIEWER"));
     }
 
     private DetectionEvent highRiskEvent(String wallet) {

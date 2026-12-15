@@ -1,6 +1,7 @@
 package com.chainwatch.backend.auth.service;
 
 import com.chainwatch.backend.auth.demo.DemoAccountRunner;
+import com.chainwatch.backend.auth.demo.DemoDataService;
 import com.chainwatch.backend.auth.demo.DemoLoginProperties;
 import com.chainwatch.backend.audit.service.AuditLogService;
 import com.chainwatch.backend.auth.api.LoginRequest;
@@ -42,6 +43,7 @@ public class AuthService {
     private final AuditLogService auditLogService;
     private final PasswordChangeService passwordChangeService;
     private final DemoLoginProperties demoLoginProperties;
+    private final DemoDataService demoDataService;
 
     public AuthService(
             UserAccountRepository userAccountRepository,
@@ -50,8 +52,10 @@ public class AuthService {
             PasswordEncoder passwordEncoder,
             AuditLogService auditLogService,
             PasswordChangeService passwordChangeService,
-            DemoLoginProperties demoLoginProperties
+            DemoLoginProperties demoLoginProperties,
+            DemoDataService demoDataService
     ) {
+        this.demoDataService = demoDataService;
         this.userAccountRepository = userAccountRepository;
         this.jwtTokenProvider = jwtTokenProvider;
         this.refreshTokenService = refreshTokenService;
@@ -97,7 +101,9 @@ public class AuthService {
         String username = "ANALYST".equalsIgnoreCase(requestedRole)
                 ? DemoAccountRunner.ANALYST_USERNAME
                 : "VIEWER".equalsIgnoreCase(requestedRole) ? DemoAccountRunner.VIEWER_USERNAME : null;
+        // 체험 데이터가 준비되지 않았으면 세션을 내주지 않는다. 체험 세션이 운영 데이터를 보게 되는 일을 막는다.
         Optional<UserAccount> found = username == null || !demoLoginProperties.loginEnabled()
+                || !demoDataService.isAvailable()
                 ? Optional.empty()
                 : userAccountRepository.findLockedByUsername(username);
         if (found.isEmpty() || !found.get().isActive()) {
@@ -109,8 +115,7 @@ public class AuthService {
         String accessToken = jwtTokenProvider.createToken(
                 user.getUsername(), List.of(user.getRole().authority()), user.getAccessTokenVersion());
         String refreshToken = refreshTokenService.issue(user);
-        auditLogService.record(user.getUsername(), user.getRole().authority(), "DEMO_LOGIN",
-                AUDIT_TARGET_TYPE_AUTH, user.getUsername(), "Demo login succeeded");
+        // 방문자 체험은 운영 감사 로그에 남기지 않는다(관리자 감사 로그 화면에 섞이지 않게).
         return LoginResponse.bearer(
                 accessToken, jwtTokenProvider.expirationSeconds(), refreshToken, UserSummary.from(user));
     }
@@ -131,7 +136,7 @@ public class AuthService {
     @Transactional
     public void logout(String rawRefreshToken, String principalName) {
         refreshTokenService.revoke(rawRefreshToken);
-        if (principalName != null) {
+        if (principalName != null && !DemoAccountRunner.isDemoAccount(principalName)) {
             auditLogService.record(AUDIT_ACTION_LOGOUT, AUDIT_TARGET_TYPE_AUTH, principalName, "Logout");
         }
     }

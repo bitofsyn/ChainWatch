@@ -53,7 +53,7 @@ springdoc:
 chainwatch:
   demo:
     # 로그인 화면의 "둘러보기" 버튼(비밀번호 없는 조회자·분석가 데모 세션) 허용 여부
-    # ANALYST 데모 세션은 상태 변경 권한이 있으므로 명시적으로 허용한 데모 환경에서만 켠다.
+    # 둘러보기 세션은 운영 데이터와 분리된 체험 스키마(demo)만 쓴다. 매일 04시(KST)에 새로 만든다.
     login-enabled: ${CHAINWATCH_DEMO_LOGIN_ENABLED:false}
   infra:
     # Kafka·Redis 없이 단독 실행하는 구성에서는 false. 파이프라인 상태에 "미사용"으로 표시된다.

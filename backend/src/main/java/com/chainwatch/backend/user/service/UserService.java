@@ -1,6 +1,7 @@
 package com.chainwatch.backend.user.service;
 
 import com.chainwatch.backend.audit.service.AuditLogService;
+import com.chainwatch.backend.auth.demo.DemoAccountRunner;
 import com.chainwatch.backend.auth.service.RefreshTokenService;
 import com.chainwatch.backend.auth.reset.PasswordResetRequestRepository;
 import com.chainwatch.backend.auth.reset.PasswordResetStatus;
@@ -55,7 +56,9 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public List<UserResponse> list() {
+        // 둘러보기 계정은 방문자 체험용이라 관리자 사용자 관리 목록에 보이지 않는다.
         return userAccountRepository.findAll(Sort.by(Sort.Direction.ASC, "id")).stream()
+                .filter(user -> !DemoAccountRunner.isDemoAccount(user.getUsername()))
                 .map(UserResponse::from)
                 .toList();
     }

@@ -1,5 +1,6 @@
 package com.chainwatch.backend.feed.api;
 
+import com.chainwatch.backend.auth.demo.DemoDataContext;
 import com.chainwatch.backend.feed.service.FeedCacheService;
 import com.chainwatch.backend.feed.service.RecentFeedQueryService;
 import com.chainwatch.backend.ops.config.InfraProperties;
@@ -43,7 +44,8 @@ public class FeedController {
     public List<DetectedEventMessage> getRecentEvents(
             @RequestParam(defaultValue = "20") int limit
     ) {
-        return redisEnabled
+        // 둘러보기 세션은 체험 데이터의 이벤트를 보여 준다. 운영 캐시의 이벤트는 체험 화면에서 열 수 없다.
+        return redisEnabled && !DemoDataContext.isActive()
                 ? feedCacheService.getRecentEvents(limit)
                 : recentFeedQueryService.recentEvents(limit);
     }

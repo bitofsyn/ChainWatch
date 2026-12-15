@@ -151,7 +151,10 @@ export function LoginPage({ nextPath }: LoginPageProps) {
 
       <section className="glass-card login-card">
         <h2>둘러보기</h2>
-        <p className="login-hint">계정 없이 데모 계정으로 바로 들어갑니다.</p>
+        <p className="login-hint">
+          계정 없이 데모 계정으로 바로 들어갑니다. 체험용으로 복사한 최근 탐지 데이터를 쓰므로 분석가로 상태를 바꾸거나
+          코멘트를 남겨도 실제 데이터에는 반영되지 않으며, 매일 오전 4시에 초기화됩니다.
+        </p>
         <div className="demo-actions">
           <button
             type="button"

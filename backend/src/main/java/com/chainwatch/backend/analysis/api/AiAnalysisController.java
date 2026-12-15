@@ -1,5 +1,6 @@
 package com.chainwatch.backend.analysis.api;
 
+import com.chainwatch.backend.auth.demo.DemoDataContext;
 import com.chainwatch.backend.analysis.service.AiAnalysisService;
 import com.chainwatch.backend.analysis.service.AsyncAiAnalysisRunner;
 import org.springframework.http.HttpStatus;
@@ -33,6 +34,10 @@ public class AiAnalysisController {
     @PostMapping("/async")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public AiAnalysisReportResponse analyzeAsync(@PathVariable Long eventId) {
+        if (DemoDataContext.isActive()) {
+            // 둘러보기 예시 분석은 즉시 만들어지므로 별도 스레드로 넘기지 않는다.
+            return AiAnalysisReportResponse.from(aiAnalysisService.analyzeEvent(eventId));
+        }
         AiAnalysisReportResponse pending = AiAnalysisReportResponse.from(aiAnalysisService.markPending(eventId));
         asyncAiAnalysisRunner.run(eventId);
         return pending;

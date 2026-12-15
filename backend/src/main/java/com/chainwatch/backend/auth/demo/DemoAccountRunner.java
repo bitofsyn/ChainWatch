@@ -28,6 +28,11 @@ public class DemoAccountRunner implements ApplicationRunner {
     public static final String VIEWER_USERNAME = "demo-viewer";
     public static final String ANALYST_USERNAME = "demo-analyst";
 
+    /** 둘러보기 계정이면 true. 관리자 화면 목록·감사 기록에서 이 계정을 뺄 때 쓴다. */
+    public static boolean isDemoAccount(String username) {
+        return VIEWER_USERNAME.equals(username) || ANALYST_USERNAME.equals(username);
+    }
+
     private static final Logger log = LoggerFactory.getLogger(DemoAccountRunner.class);
 
     private final UserAccountRepository userAccountRepository;
