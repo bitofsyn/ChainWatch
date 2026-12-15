@@ -243,3 +243,9 @@ flowchart LR
     end
     H[사용자] -->|HTTPS| I[Cloudflare Edge] -->|터널| G
 ```
+
+## 운영 DB 스키마 변경
+
+백엔드는 기본 설정과 홈서버에서 사용하는 `local` 프로필에서 Hibernate `ddl-auto: update`로 기동 시 스키마를 갱신합니다. 데이터가 있는 DB에서는 DDL이 테이블을 잠그거나 기존 제약 조건과 충돌해 기동에 영향을 줄 수 있습니다. 이전 이미지로 되돌려도 기동 중 적용된 DDL은 남습니다. 모델이 바뀐 버전을 배포하기 전에는 DB 백업을 만들고 복원한 사본에서 기동과 롤백을 확인합니다.
+
+후속 과제로 기존 운영 스키마의 기준 버전을 정하고, 버전 관리되는 SQL 마이그레이션을 배포 절차에 추가한 뒤 Hibernate 설정을 `validate`로 전환합니다. [Hibernate ORM 스키마 생성 가이드](https://docs.hibernate.org/orm/6.6/userguide/html_single/Hibernate_User_Guide.html#schema)
