@@ -1,4 +1,4 @@
-# 배포 가이드 (무료)
+# 배포 가이드
 
 ## 홈서버
 
@@ -16,9 +16,9 @@
 
 홈서버에서 `docker ps --filter name=chainwatch --format '{{.Names}} {{.Image}} {{.Status}}'`로 실행 중인 이미지 태그를 확인하고 `curl --fail http://127.0.0.1:18080/api/health`로 백엔드 상태를 확인합니다. Web UI 프록시 경유 상태는 `http://127.0.0.1:8088/api/health`에서 확인합니다. `commit`이 `unknown`이면 이미지 태그와 배포 기록에서 실행 버전을 확인합니다.
 
-## 선택 배포: Cloudflare Workers + Render
+## Cloudflare Workers + Render
 
-`main`의 CI가 성공하면 CD 워크플로가 GHCR에 이미지를 게시합니다. 저장소 변수를 설정하면 프런트엔드를 Cloudflare Workers에, 백엔드를 Render에도 배포합니다.
+`main`의 CI가 성공하면 CD 워크플로가 GHCR에 이미지를 게시합니다. 저장소 변수를 설정하면 프런트엔드를 Cloudflare Workers에, 백엔드를 Render에도 배포합니다. 지금 웹 사이트의 API 요청은 홈서버로 가고(`SITE_BACKEND_URL`), Render 백엔드는 예비입니다.
 
 Render Blueprint에는 `CHAINWATCH_DEMO_LOGIN_ENABLED=true`가 지정되어 있습니다. 이미 만든 서비스는 Environment에서 값을 확인하고, 변경했다면 백엔드를 재배포합니다.
 
@@ -27,12 +27,14 @@ flowchart LR
     A[main 푸시] --> B[CI] --> C[CD]
     C -->|wrangler deploy| D[Cloudflare Workers<br/>정적 자산 + /api 프록시]
     C -->|Deploy Hook| E[Render<br/>Spring Boot]
-    D -->|/api/*| E
-    E --> F[(외부 PostgreSQL)]
+    C -->|self-hosted runner| G[홈서버<br/>Docker Compose]
+    D -->|/api/*| G
+    D -.->|예비| E
+    E --> F[(Neon PostgreSQL)]
 ```
 
 - **프런트엔드**: [`frontend/wrangler.jsonc`](../frontend/wrangler.jsonc)와 [`frontend/worker/index.js`](../frontend/worker/index.js). Worker가 `/api/*` 요청을 백엔드로 전달하므로 브라우저는 같은 출처만 호출합니다.
-- **백엔드**: [`render.yaml`](../render.yaml). 무료 인스턴스(512MB)에 맞춰 Kafka·Redis 없이 단독 실행합니다. 탐지는 sync 모드로 동작하고, 수집기와 AI 분석은 기본으로 꺼져 있습니다.
+- **백엔드**: [`render.yaml`](../render.yaml). 무료 인스턴스(512MB)에 맞춰 Kafka·Redis 없이 단독 실행합니다. 탐지는 sync 모드로 동작합니다. 수집기는 꺼진 상태로 만들어지며 관리자 화면에서 켜고, AI 분석은 환경변수를 넣어야 켜집니다.
 - **AI 분석 서버(선택)**: 같은 `render.yaml`의 `chainwatch-ai-analysis`. 아래 "AI 분석 서버 켜기" 참고.
 - **제약**: Render 무료 인스턴스는 15분간 요청이 없으면 중지되어 첫 응답에 1분가량 걸릴 수 있습니다. Kafka 기반 비동기 파이프라인과 모니터링 스택은 이 구성에 포함되지 않습니다.
 

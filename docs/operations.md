@@ -178,7 +178,7 @@ GitHub Actions가 `main` 브랜치와 Pull Request에서 백엔드, 프론트엔
 
 각 이미지는 `latest`와 배포 원본을 식별할 수 있는 전체 Git 커밋 SHA 태그를 함께 제공합니다.
 
-저장소에 배포 설정이 등록되어 있으면 같은 워크플로가 프런트엔드를 Cloudflare Workers에, 백엔드를 Render에 배포합니다. 설정 방법은 [배포 문서](deployment.md)를 참고하세요.
+같은 워크플로가 홈서버에 새 이미지를 배포하고, 저장소에 배포 설정이 등록되어 있으면 프런트엔드를 Cloudflare Workers에, 예비 백엔드를 Render에 배포합니다. 설정 방법은 [배포 문서](deployment.md)를 참고하세요.
 
 ## 보안 주의사항
 
