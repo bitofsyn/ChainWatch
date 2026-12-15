@@ -89,10 +89,6 @@ public interface DetectionEventRepository
 
     long countByDetectedAtAfter(Instant threshold);
 
-    List<DetectionEvent> findTop6ByOrderByDetectedAtDesc();
-
-    List<DetectionEvent> findTop6ByStatusInOrderByDetectedAtDesc(Collection<EventStatus> statuses);
-
     /** 자동 분석 대상 수: AI 리포트가 아직 없고 종결되지 않은 고위험 이벤트. */
     @Query("""
             select count(e)
@@ -125,23 +121,6 @@ public interface DetectionEventRepository
             Pageable pageable
     );
 
-
-    /** AI 분석 대기 중 가장 오래된 이벤트의 탐지 시각 */
-    @Query("""
-            select min(e.detectedAt)
-            from DetectionEvent e
-            where e.riskLevel in :levels
-              and not exists (select 1 from AiAnalysisReport r where r.detectionEvent = e)
-            """)
-    Instant oldestPendingAnalysisDetectedAt(@Param("levels") Collection<RiskLevel> levels);
-
-    /** 미처리(NEW/null) 이벤트 중 가장 오래된 탐지 시각 (Triage 팀 대기 큐) */
-    @Query("""
-            select min(e.detectedAt)
-            from DetectionEvent e
-            where e.status is null or e.status = com.chainwatch.backend.event.domain.EventStatus.NEW
-            """)
-    Instant oldestUnresolvedDetectedAt();
 
     /** 시간대별 추이 집계용. 버킷팅은 DB 방언 의존을 피해 애플리케이션에서 수행한다. */
     @Query("select e.detectedAt from DetectionEvent e where e.detectedAt >= :since")

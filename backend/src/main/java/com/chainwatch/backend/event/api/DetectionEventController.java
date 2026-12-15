@@ -4,7 +4,6 @@ import com.chainwatch.backend.analysis.api.AiAnalysisReportResponse;
 import com.chainwatch.backend.analysis.service.AiAnalysisService;
 import com.chainwatch.backend.audit.service.AuditLogService;
 import com.chainwatch.backend.casework.service.EventWorkflowService;
-import com.chainwatch.backend.common.exception.ConflictException;
 import com.chainwatch.backend.common.exception.ResourceNotFoundException;
 import com.chainwatch.backend.event.repository.DetectionEventRepository;
 import com.chainwatch.backend.event.domain.DetectionEvent;

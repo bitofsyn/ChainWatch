@@ -20,10 +20,6 @@ public record EthereumProperties(
         }
     }
 
-    public boolean hasHttpUrl() {
-        return httpUrl != null && !httpUrl.isBlank();
-    }
-
     public boolean hasWsUrl() {
         return wsUrl != null && !wsUrl.isBlank();
     }

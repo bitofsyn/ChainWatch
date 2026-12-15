@@ -19,8 +19,6 @@ public interface TransactionRepository
 
     List<Transaction> findByTxHashIn(Collection<String> txHashes);
 
-    long countByTimestampAfter(Instant threshold);
-
     /** 가장 최근에 수집한 거래의 id. 거래가 없으면 null. */
     @Query("select max(t.id) from Transaction t")
     Long findMaxId();

@@ -253,11 +253,6 @@ a {
   font-size: 0.9rem;
 }
 
-.page-head-actions {
-  display: flex;
-  gap: 8px;
-}
-
 .back-link {
   display: inline-block;
   margin-bottom: 8px;
@@ -334,7 +329,6 @@ a {
 .metric-card span,
 .metric-card small,
 .event-row p,
-.pulse-list,
 .note-item {
   color: var(--text-soft);
 }
@@ -367,10 +361,6 @@ a {
 
 .text-critical {
   color: var(--critical);
-}
-
-.text-high {
-  color: var(--high);
 }
 
 .banner {
@@ -735,13 +725,6 @@ a {
   margin: 0;
   font-size: 0.86rem;
   line-height: 1.5;
-}
-
-.event-time {
-  display: block;
-  margin-top: 4px;
-  color: var(--text-soft);
-  font-size: 0.76rem;
 }
 
 .badge-group {
@@ -1668,21 +1651,6 @@ a {
   gap: 16px;
 }
 
-.pulse-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: 12px;
-}
-
-.pulse-list li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.88rem;
-}
-
 .notes-feed {
   display: grid;
   gap: 6px;
@@ -2273,15 +2241,6 @@ a {
   color: var(--critical);
   border-color: color-mix(in srgb, var(--critical) 30%, transparent);
   background: color-mix(in srgb, var(--critical) 8%, var(--panel));
-}
-
-.ops-updated {
-  font-variant-numeric: tabular-nums;
-}
-
-.ops-refreshing {
-  font-style: normal;
-  color: var(--accent);
 }
 
 .ops-auto-note {
@@ -3429,7 +3388,6 @@ tr.row-new {
   .risk-score-panel strong,
   .current-status small,
   .bar-value,
-  .ops-updated,
   .ops-kpi-value,
   .ops-kpi-sub,
   .ts-axis-text,

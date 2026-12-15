@@ -227,10 +227,6 @@ public class DetectionEvent {
         return lastDetectedAt != null ? lastDetectedAt : detectedAt;
     }
 
-    public boolean isOpen() {
-        return !isClosed(status);
-    }
-
     /** 같은 지갑·같은 규칙이 다시 탐지했을 때, 새 이벤트 대신 이 이벤트에 횟수와 시각을 더한다. */
     public void recordRedetection(Instant redetectedAt) {
         absorb(1, redetectedAt);
