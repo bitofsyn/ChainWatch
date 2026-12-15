@@ -42,6 +42,16 @@ class AuthApiTest {
     }
 
     @Test
+    void demoLoginIsDisabledByDefault() throws Exception {
+        for (String role : new String[]{"VIEWER", "ANALYST"}) {
+            mockMvc.perform(post("/api/auth/demo")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"role\":\"" + role + "\"}"))
+                    .andExpect(status().isUnauthorized());
+        }
+    }
+
+    @Test
     void meWithTokenReturnsUserAndWithoutTokenReturns401() throws Exception {
         String token = loginAndGetField("admin", "accessToken");
 

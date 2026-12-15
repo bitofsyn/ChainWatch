@@ -44,6 +44,8 @@ services:
         value: org.postgresql.Driver
       - key: CHAINWATCH_JWT_ENABLED
         value: "true"
+      - key: CHAINWATCH_DEMO_LOGIN_ENABLED
+        value: "false"
       - key: CHAINWATCH_JWT_SECRET
         generateValue: true
       - key: CHAINWATCH_PASSWORD_PEPPER

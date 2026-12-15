@@ -19,15 +19,17 @@ ChainWatch는 이더리움에서 자사 입출금 지갑·제재 주소·관심 
 
 **사용 장면**: 오전 9시, 분석가가 출근해 작업 큐를 엽니다. 밤사이 쌓인 고위험 이벤트 가운데 제재 주소와 얽힌 건이 맨 위에 있습니다. 탐지 근거와 지갑의 거래 상대를 확인하고 AI 요약을 참고해 조사중으로 바꾼 뒤 메모를 남깁니다. 정상 영업 패턴인데 계속 걸리는 고객 지갑은 예외로 제안하고, 팀 리드가 오후에 승인합니다.
 
-## 배포 주소
+## 배포 및 로그인
+
+홈서버는 Docker Compose로 운영합니다. 아래 주소는 Cloudflare Workers와 Render를 함께 쓰는 배포용입니다. 홈서버와 배포별 점검 방법은 [배포 가이드](docs/deployment.md)를 참고하세요.
 
 - **Web UI**: [https://chainwatch.devfolio-2026.workers.dev](https://chainwatch.devfolio-2026.workers.dev)
-- **Backend 상태 확인**: [https://chainwatch-backend.onrender.com/actuator/health](https://chainwatch-backend.onrender.com/actuator/health)
+- **Render 백엔드 상태**: [https://chainwatch-backend.onrender.com/api/health](https://chainwatch-backend.onrender.com/api/health)
 
-로그인 화면의 **둘러보기**로 바로 체험할 수 있습니다.
+발급받은 계정으로 로그인합니다. 비밀번호 없는 **둘러보기**는 기본적으로 꺼져 있습니다(`CHAINWATCH_DEMO_LOGIN_ENABLED=false`). 이 옵션을 켜면 방문자가 분석가 권한으로 이벤트 상태를 바꾸고 코멘트를 남길 수 있으므로 격리된 데모 환경에서만 사용합니다. 비밀번호를 잊었다면 로그인 화면에서 초기화를 요청하고 관리자에게 본인 확인을 요청하세요. [계정 복구 절차](docs/operations.md#비밀번호-초기화-요청-처리)
 
 - **데모 가정**: Kraken의 공개 지갑 2개를 자사 입출금 지갑으로, THORChain 라우터를 관심 주소로 등록했고, OFAC 제재 주소 목록은 매일 동기화합니다. 고위험 이벤트는 Gemini가 3분에 1건씩 자동으로 분석합니다.
-- **무료 인스턴스 한계**: 방문이 없으면 서버가 잠들고 그동안은 수집하지 않습니다. 다시 깨어나면 최신 블록부터 이어서 수집하며, 첫 응답에 1분가량 걸릴 수 있습니다. 무료 서버는 처리 속도가 체인보다 느려질 때가 있어, 수집이 100블록(약 20분) 넘게 밀리면 밀린 구간을 건너뛰고 최신 블록부터 수집합니다. 그래서 데모는 모든 블록이 아니라 최근 블록의 표본을 보여줍니다. 무료 DB 용량에 맞춰 수집한 거래는 7일(최대 30만 건)까지만 보관하고, 탐지 이벤트에 연결된 거래는 계속 남깁니다.
+- **Render 무료 인스턴스 구성**: 방문이 없으면 서버가 잠들고 그동안은 수집하지 않습니다. 다시 깨어나면 최신 블록부터 이어서 수집하며, 첫 응답에 1분가량 걸릴 수 있습니다. 수집이 100블록(약 20분) 넘게 밀리면 밀린 구간을 건너뛰고 최신 블록부터 수집합니다. 무료 DB 용량에 맞춰 수집한 거래는 7일(최대 30만 건)까지만 보관하고, 탐지 이벤트에 연결된 거래는 계속 남깁니다.
 
 ## 주요 기능
 
@@ -134,7 +136,7 @@ docker compose --profile app down            # 종료
 |---|---|
 | [시스템 구조](docs/architecture.md) | 처리 흐름, 탐지 규칙과 판단 근거, AI 분석 방식 |
 | [실행·설정·테스트](docs/operations.md) | 환경변수, 운영 설정, 개별 실행과 테스트, CI/CD, 보안 주의사항 |
-| [배포](docs/deployment.md) | Cloudflare Workers·Render 자동 배포와 AI 분석 서버 연결, Quick Tunnel 임시 공개, Oracle Cloud 상시 운영 |
+| [배포](docs/deployment.md) | 홈서버 운영, Cloudflare Workers·Render 자동 배포, Quick Tunnel 임시 공개, VPS 상시 운영 |
 | [주요 API](docs/api.md) | 전체 API 목록과 역할별 권한 |
 | [장애 대응 기록](docs/troubleshooting.md) | 무료 인프라 운영 중 겪은 문제의 원인·해결·결과 (잠든 서버 깨우기, 배포 검증, DB 이전, AI 모델 교체, 중복 탐지 병합, 기동 시간 단축 등) |
 | [부하 테스트](load-tests/README.md) | k6·JMeter 기반 스모크·점진 부하·정속 TPS 테스트 |

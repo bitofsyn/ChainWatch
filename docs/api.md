@@ -6,7 +6,7 @@
 |---|---|---|---|
 | 상태 | `GET /api/health` | 백엔드 상태와 실행 중인 커밋 | 공개 |
 | 인증 | `POST /api/auth/login` | 로그인, 토큰 발급 | 공개 |
-| 인증 | `POST /api/auth/demo` | 둘러보기 세션 발급(조회자·분석가) | 공개 |
+| 인증 | `POST /api/auth/demo` | 둘러보기 세션 발급(조회자·분석가). 기본 비활성화, 비활성화 시 `401` | 공개 |
 | 인증 | `POST /api/auth/refresh` | 토큰 재발급 | 공개 |
 | 인증 | `GET /api/auth/me` · `POST /api/auth/logout` · `PATCH /api/auth/password` | 내 정보, 로그아웃, 비밀번호 변경 | 로그인 |
 | 이벤트 | `GET /api/events` | 탐지 이벤트 검색·페이지 조회 | 조회자 이상 |

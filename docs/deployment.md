@@ -1,8 +1,18 @@
 # 배포 가이드 (무료)
 
-## 자동 배포: Cloudflare Workers + Render
+## 홈서버
 
-`main`의 CI가 성공하면 CD 워크플로가 프런트엔드를 Cloudflare Workers에, 백엔드를 Render에 배포합니다. 둘 다 무료 플랜으로 동작하며 PC를 켜 둘 필요가 없습니다.
+홈서버는 `/opt/home-server/chainwatch-deploy/compose.yml`의 `chainwatch-home` 프로젝트로 운영합니다. 아래 VPS 예제의 `docker-compose.prod.yml`과 별도로 관리합니다. GitHub CD는 GHCR에 이미지를 게시합니다. 홈서버가 로컬 버전 태그를 사용하면 해당 Compose의 이미지 태그를 갱신하고 컨테이너를 재생성해야 새 SHA가 반영됩니다.
+
+공개 환경에서는 JWT 인증을 켜고 백엔드 컨테이너에 `CHAINWATCH_DEMO_LOGIN_ENABLED=false`를 유지합니다. 발급한 계정으로 로그인합니다. 격리된 데모 환경에서 `true`로 바꾸면 조회자와 분석가 둘러보기가 함께 활성화됩니다. 분석가 세션으로 이벤트 상태 변경, 담당자 지정, 코멘트, AI 분석 요청을 할 수 있습니다.
+
+홈서버에서 `docker ps --filter name=chainwatch --format '{{.Names}} {{.Image}} {{.Status}}'`로 실행 중인 이미지 태그를 확인하고 `curl --fail http://127.0.0.1:18080/api/health`로 백엔드 상태를 확인합니다. Web UI 프록시 경유 상태는 `http://127.0.0.1:8088/api/health`에서 확인합니다. `commit`이 `unknown`이면 이미지 태그와 배포 기록에서 실행 버전을 확인합니다.
+
+## 선택 배포: Cloudflare Workers + Render
+
+`main`의 CI가 성공하면 CD 워크플로가 GHCR에 이미지를 게시합니다. 저장소 변수를 설정하면 프런트엔드를 Cloudflare Workers에, 백엔드를 Render에도 배포합니다.
+
+Render Blueprint에는 `CHAINWATCH_DEMO_LOGIN_ENABLED=false`가 지정되어 있습니다. 이미 만든 서비스는 Environment에서 값을 확인하고, 변경했다면 백엔드를 재배포합니다.
 
 ```mermaid
 flowchart LR
@@ -95,7 +105,7 @@ Render의 무료 Postgres는 만든 지 30일이 지나면 만료되어 접속�
 
 ## 임시 공개: Cloudflare Quick Tunnel
 
-로컬에서 실행 중인 Web UI를 계정·도메인 없이 공개합니다. 공개 전 `.env`에 `CHAINWATCH_JWT_ENABLED=true`와 JWT 비밀키, 관리자 비밀번호를 설정하세요([`.env.prod.example`](../.env.prod.example) 참고).
+로컬에서 실행 중인 Web UI를 Cloudflare 계정이나 도메인 없이 공개합니다. 공개 전 백엔드에 `CHAINWATCH_JWT_ENABLED=true`와 JWT 비밀키, 관리자 비밀번호를 설정하고 둘러보기는 기본값 `false`로 유지합니다.
 
 ```bash
 cloudflared tunnel --url http://127.0.0.1:8088 --no-autoupdate
@@ -152,8 +162,9 @@ curl --fail http://127.0.0.1:18080/actuator/health
 ### 필수: 데이터베이스
 POSTGRES_PASSWORD=
 
-### 필수: 인증 (공개 데모는 JWT 활성 상태로 운영)
+### 필수: 인증
 CHAINWATCH_JWT_ENABLED=true
+CHAINWATCH_DEMO_LOGIN_ENABLED=false
 CHAINWATCH_JWT_SECRET=
 CHAINWATCH_PASSWORD_PEPPER=
 CHAINWATCH_ADMIN_USERNAME=admin

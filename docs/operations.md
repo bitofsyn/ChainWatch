@@ -39,7 +39,7 @@ Grafana(3000)·Prometheus(9090)·Kafka UI(8081)는 `--profile monitoring`을 추
 | `CHAINWATCH_JWT_SECRET` / `CHAINWATCH_PASSWORD_PEPPER` | 인증 비밀값 | 개발용 기본값 |
 | `CHAINWATCH_ADMIN_USERNAME` / `CHAINWATCH_ADMIN_PASSWORD` | 최초 관리자 계정. JWT 인증이 켜진 상태에서 비밀번호가 개발 기본값이면 계정을 만들지 않음 | 개발용 기본값(`admin` / `chainwatch`) |
 | `CHAINWATCH_ANALYST_PASSWORD` | 최초 분석가 계정(`analyst`) 비밀번호. 관리자 계정과 같은 규칙 | 개발용 기본값(`chainwatch`) |
-| `CHAINWATCH_DEMO_LOGIN_ENABLED` | 로그인 화면의 둘러보기(비밀번호 없는 조회자·분석가 데모 세션) 허용 | `true` |
+| `CHAINWATCH_DEMO_LOGIN_ENABLED` | 로그인 화면의 둘러보기(비밀번호 없는 조회자·분석가 데모 세션) 허용 | `false` |
 | `CHAINWATCH_EVENT_TRIAGE_ENABLED` / `CHAINWATCH_EVENT_EXPIRY_ENABLED` | 중간·낮은 위험도 이벤트 자동 정리(아래 분석가 업무 흐름 참고) | `true` |
 | `CHAINWATCH_TRANSACTION_RETENTION_ENABLED` | 오래된 거래 자동 정리. 탐지 이벤트에 연결된 거래는 지우지 않음 | `false` |
 | `CHAINWATCH_TRANSACTION_RETENTION_MAX_AGE_DAYS` / `CHAINWATCH_TRANSACTION_RETENTION_MAX_ROWS` | 정리 기준: 수집한 지 이 일수가 지난 거래, 또는 최근 이 건수 밖으로 밀려난 거래(`0`이면 그 기준은 쓰지 않음) | `7` / `0` |
@@ -114,7 +114,7 @@ CLI는 기존 PostgreSQL과 `CHAINWATCH_PASSWORD_PEPPER`를 그대로 사용하�
 | 거래 상대 | 지갑 상세 | 수집된 거래 기준으로 보낸 곳·받은 곳 상위 10개의 건수와 금액 합계 |
 | 자동 정리 | 이상 거래 | 중간·낮은 위험도의 신규 이벤트는 같은 지갑·유형의 더 최신 신규 건이 있으면 10분 주기로 중복 종결되고, 3일이 지나면 자동 종결된다. 높음·치명 이벤트는 자동으로 닫지 않는다 |
 
-둘러보기 버튼은 `demo-viewer`, `demo-analyst` 계정의 세션을 비밀번호 없이 발급합니다. 두 계정은 일반 로그인으로는 들어올 수 없고, 관리자 데모는 제공하지 않습니다. 공개 환경에서 분석가 둘러보기를 켜 두면 방문자가 이벤트 상태를 바꿀 수 있습니다.
+둘러보기를 활성화하면 `demo-viewer`, `demo-analyst` 계정의 세션을 비밀번호 없이 발급합니다. `demo-analyst`는 이벤트 상태와 담당자를 변경하고 코멘트·AI 분석 요청을 남길 수 있습니다. 운영 데이터를 사용하는 환경에서는 기본값 `false`를 유지합니다.
 
 ## 개별 실행과 테스트
 
