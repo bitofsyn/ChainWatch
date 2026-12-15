@@ -62,6 +62,8 @@ chainwatch:
   security:
     password-pepper: ${CHAINWATCH_PASSWORD_PEPPER:chainwatch-local-development-pepper-change-before-deployment}
     jwt-enabled: ${CHAINWATCH_JWT_ENABLED:false}
+    # JWT를 켠 환경에서 Prometheus가 /actuator/prometheus를 수집할 때 쓰는 Bearer 토큰. 비우면 ADMIN만 볼 수 있다.
+    metrics-scrape-token: ${CHAINWATCH_METRICS_SCRAPE_TOKEN:}
     jwt-secret: ${CHAINWATCH_JWT_SECRET:chainwatch-local-dev-secret-key-change-in-production-0123456789}
     jwt-expiration-minutes: 60
     refresh-expiration-days: ${CHAINWATCH_REFRESH_EXPIRATION_DAYS:14}

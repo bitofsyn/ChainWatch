@@ -39,6 +39,7 @@ Grafana(3000)·Prometheus(9090)·Kafka UI(8081)는 `--profile monitoring`을 추
 | `CHAINWATCH_JWT_SECRET` / `CHAINWATCH_PASSWORD_PEPPER` | 인증 비밀값 | 개발용 기본값 |
 | `CHAINWATCH_ADMIN_USERNAME` / `CHAINWATCH_ADMIN_PASSWORD` | 최초 관리자 계정. JWT 인증이 켜진 상태에서 비밀번호가 개발 기본값이면 계정을 만들지 않음 | 개발용 기본값(`admin` / `chainwatch`) |
 | `CHAINWATCH_ANALYST_PASSWORD` | 최초 분석가 계정(`analyst`) 비밀번호. 관리자 계정과 같은 규칙 | 개발용 기본값(`chainwatch`) |
+| `CHAINWATCH_METRICS_SCRAPE_TOKEN` | JWT를 켠 환경에서 Prometheus가 `/actuator/prometheus`를 수집할 때 보내는 Bearer 토큰(`authorization.credentials_file`). 비우면 지표는 `ADMIN`만 볼 수 있다. `/actuator/health`를 뺀 나머지 actuator 경로와 Swagger·API 문서도 `ADMIN` 전용이며, JWT를 끈 로컬 개발에서는 모두 열려 있다 | (없음) |
 | `CHAINWATCH_DEMO_LOGIN_ENABLED` | 로그인 화면의 둘러보기(비밀번호 없는 조회자·분석가 데모 세션) 허용 | `false` |
 | `CHAINWATCH_EVENT_TRIAGE_ENABLED` / `CHAINWATCH_EVENT_EXPIRY_ENABLED` | 중간·낮은 위험도 이벤트 자동 정리(아래 분석가 업무 흐름 참고) | `true` |
 | `CHAINWATCH_TRANSACTION_RETENTION_ENABLED` | 오래된 거래 자동 정리. 탐지 이벤트에 연결된 거래는 지우지 않음 | `false` |

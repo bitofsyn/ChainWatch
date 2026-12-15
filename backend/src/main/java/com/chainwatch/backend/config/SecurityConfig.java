@@ -1,5 +1,11 @@
 package com.chainwatch.backend.config;
 
+import jakarta.servlet.http.HttpServletRequest;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.core.Authentication;
 import com.chainwatch.backend.security.JwtAuthenticationFilter;
 import com.chainwatch.backend.security.RestAccessDeniedHandler;
 import com.chainwatch.backend.security.RestAuthenticationEntryPoint;
@@ -43,12 +49,19 @@ public class SecurityConfig {
             "/api/auth/password-reset-requests",
             "/api/health",
             "/error",
-            "/actuator/health",
-            "/actuator/metrics/**",
-            "/actuator/prometheus",
+            "/actuator/health"
+    };
+    private static final String PROMETHEUS_PATH = "/actuator/prometheus";
+    /**
+     * 서버 지표와 API 문서. JWT를 켠 환경에서는 ADMIN 전용이다. 둘러보기로 누구나 로그인할 수 있으므로
+     * "로그인만 하면 허용"으로는 막히지 않는다. JWT를 끈 로컬 개발에서는 그대로 연다.
+     */
+    private static final String[] OPERATIONS_PATHS = {
+            "/actuator/**",
             "/swagger-ui/**",
             "/swagger-ui.html",
-            "/v3/api-docs/**"
+            "/v3/api-docs/**",
+            "/v3/api-docs.yaml"
     };
 
     /** 로그인한 모든 역할(조회자 포함)이 볼 수 있는 읽기 전용 데이터. 상태 변경 API는 포함하지 않는다. */
@@ -92,7 +105,8 @@ public class SecurityConfig {
             Environment environment,
             JwtAuthenticationFilter jwtAuthenticationFilter,
             RestAuthenticationEntryPoint restAuthenticationEntryPoint,
-            RestAccessDeniedHandler restAccessDeniedHandler
+            RestAccessDeniedHandler restAccessDeniedHandler,
+            @Value("${chainwatch.security.metrics-scrape-token:}") String metricsScrapeToken
     ) throws Exception {
         http.csrf(csrf -> csrf.disable());
 
@@ -115,6 +129,11 @@ public class SecurityConfig {
                     .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                     .authorizeHttpRequests(auth -> auth
                             .requestMatchers(PUBLIC_PATHS).permitAll()
+                            .requestMatchers(HttpMethod.GET, PROMETHEUS_PATH).access((authentication, context) ->
+                                    new AuthorizationDecision(
+                                            hasScrapeToken(context.getRequest(), metricsScrapeToken)
+                                                    || isAdmin(authentication.get())))
+                            .requestMatchers(OPERATIONS_PATHS).hasRole(ROLE_ADMIN)
                             // 세션 조회·로그아웃·비밀번호 변경은 역할과 무관하게 로그인만 필요하다.
                             .requestMatchers("/api/auth/**").authenticated()
                             .requestMatchers(HttpMethod.GET, READ_ONLY_PATHS)
@@ -137,6 +156,7 @@ public class SecurityConfig {
             http
                     .authorizeHttpRequests(auth -> auth
                             .requestMatchers(PUBLIC_PATHS).permitAll()
+                            .requestMatchers(OPERATIONS_PATHS).permitAll()
                             .requestMatchers("/api/**").permitAll()
                             .anyRequest().authenticated()
                     )
@@ -147,6 +167,23 @@ public class SecurityConfig {
         }
 
         return http.build();
+    }
+
+    /** Prometheus가 보낸 수집 토큰이 맞는지. 토큰을 설정하지 않았으면 항상 거절한다. */
+    private static boolean hasScrapeToken(HttpServletRequest request, String expected) {
+        String header = request.getHeader("Authorization");
+        if (expected.isBlank() || header == null || !header.startsWith("Bearer ")) {
+            return false;
+        }
+        return MessageDigest.isEqual(
+                expected.getBytes(StandardCharsets.UTF_8),
+                header.substring("Bearer ".length()).getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static boolean isAdmin(Authentication authentication) {
+        return authentication != null && authentication.isAuthenticated()
+                && authentication.getAuthorities().stream()
+                        .anyMatch(authority -> ("ROLE_" + ROLE_ADMIN).equals(authority.getAuthority()));
     }
 
     /**
