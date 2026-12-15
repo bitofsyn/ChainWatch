@@ -25,7 +25,7 @@ async function load(): Promise<FeatureFlags> {
 export function useFeatureFlags(): FeatureFlags {
   const { user } = useAuth();
   const [flags, setFlags] = useState<FeatureFlags>(UNKNOWN);
-  const key = user ? `${user.username}:${user.role}` : null;
+  const key = user && !user.passwordChangeRequired ? `${user.username}:${user.role}` : null;
 
   useEffect(() => {
     if (!key) {

@@ -43,6 +43,7 @@ export function LoginPage({ nextPath }: LoginPageProps) {
   const [resetOpen, setResetOpen] = useState(false);
   const [resetBusy, setResetBusy] = useState(false);
   const [resetDone, setResetDone] = useState(false);
+  const [resetError, setResetError] = useState<string | null>(null);
   const [busy, setBusy] = useState<"form" | DemoRole | null>(null);
   const [busySince, setBusySince] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -99,9 +100,12 @@ export function LoginPage({ nextPath }: LoginPageProps) {
   }
 
   async function handleReset(event: FormEvent) {
-    event.preventDefault(); setResetBusy(true); setError(null);
+    event.preventDefault();
+    if (resetBusy) return;
+    setResetBusy(true);
+    setResetError(null);
     try { await submitPasswordResetRequest(username.trim()); setResetDone(true); }
-    catch { setError("요청을 처리하지 못했습니다. 잠시 후 다시 시도해주세요."); }
+    catch { setResetError("요청을 처리하지 못했습니다. 잠시 후 다시 시도해주세요."); }
     finally { setResetBusy(false); }
   }
 
@@ -203,7 +207,7 @@ export function LoginPage({ nextPath }: LoginPageProps) {
           <div className="login-options">
             <label className="checkbox-label"><input type="checkbox" checked={rememberUsername}
               onChange={(event) => { setRememberUsername(event.target.checked); if (!event.target.checked) setRememberedUsername("", false); }} /> 아이디 기억하기</label>
-            <button type="button" className="text-button" onClick={() => { setResetOpen(true); setResetDone(false); }}>
+            <button type="button" className="text-button" onClick={() => { setResetOpen(true); setResetDone(false); setResetError(null); }}>
               비밀번호를 잊으셨나요?
             </button>
           </div>
@@ -221,12 +225,13 @@ export function LoginPage({ nextPath }: LoginPageProps) {
         {resetOpen ? <div className="dialog-backdrop" role="presentation">
           <section className="password-dialog panel-card" role="dialog" aria-modal="true" aria-labelledby="reset-title">
             <div className="section-head"><div><p className="eyebrow">계정 복구</p><h2 id="reset-title">비밀번호 초기화 요청</h2></div>
-              <button type="button" className="ghost-button" onClick={() => setResetOpen(false)}>닫기</button></div>
+              <button type="button" className="ghost-button" onClick={() => setResetOpen(false)} disabled={resetBusy}>닫기</button></div>
             {resetDone ? <div className="banner success" role="status">계정이 유효한 경우 관리자에게 요청이 전달됩니다. 관리자에게 별도 채널로 본인 확인을 요청해주세요.</div> :
               <form className="login-form" onSubmit={handleReset}>
                 <label htmlFor="reset-username">아이디<input id="reset-username" value={username}
                   onChange={(event) => setUsername(event.target.value)} autoComplete="username" required /></label>
                 <p className="login-hint">보안을 위해 계정 존재 여부는 안내하지 않습니다.</p>
+                {resetError ? <div className="banner error" role="alert">{resetError}</div> : null}
                 <button className="primary-button" disabled={resetBusy}>{resetBusy ? "요청 중…" : "초기화 요청"}</button>
               </form>}
           </section>
