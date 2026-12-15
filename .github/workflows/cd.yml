@@ -206,7 +206,8 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          BACKEND_URL: ${{ vars.BACKEND_URL }}
+          # 사이트가 부를 백엔드. SITE_BACKEND_URL(홈서버)이 없으면 Render 주소(BACKEND_URL)를 쓴다.
+          BACKEND_URL: ${{ vars.SITE_BACKEND_URL || vars.BACKEND_URL }}
         run: npx wrangler@4 deploy --var "BACKEND_URL:${BACKEND_URL}"
 
   # 백엔드: Render Deploy Hook. 저장소 변수 BACKEND_URL이 없으면 건너뛴다.

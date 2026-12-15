@@ -50,6 +50,7 @@ flowchart LR
 | Secret | `RENDER_DEPLOY_HOOK_URL` | 3번에서 복사한 URL |
 | Variable | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare 계정 ID |
 | Variable | `BACKEND_URL` | Render 서비스 주소 (예: `https://chainwatch-backend.onrender.com`) |
+| Variable | `SITE_BACKEND_URL` | (선택) 웹 사이트가 부를 백엔드 주소. 지금은 홈서버 터널 주소 `https://chainwatch-api.devpathlab.com`. 없으면 `BACKEND_URL`(Render)을 쓴다. 홈서버에 문제가 생기면 이 변수를 지우고 CD를 다시 실행해 Render로 되돌린다. 두 서버는 DB가 달라 계정 비밀번호와 데이터도 다르다 |
 
 `CLOUDFLARE_ACCOUNT_ID`가 없으면 프런트엔드 배포를, `BACKEND_URL`이 없으면 백엔드 배포를 건너뜁니다. 설정을 마친 뒤 Actions → CD → Run workflow로 첫 배포를 실행합니다.
 
