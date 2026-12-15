@@ -20,7 +20,9 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.head_branch == 'main')
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     # 백엔드는 이미지 빌드 중 Gradle 빌드를 수행하므로 QEMU 에뮬레이션 대신
     # 플랫폼별 네이티브 러너에서 빌드하고 digest로 push한 뒤 매니페스트로 합친다.
     runs-on: ${{ matrix.runner }}
@@ -139,6 +141,33 @@ jobs:
       - name: Inspect published manifest
         run: docker buildx imagetools inspect ghcr.io/${{ github.repository_owner }}/chainwatch-${{ matrix.service }}:latest
 
+  # 홈서버(chainwatch-home): 위에서 게시한 GHCR 이미지를 홈서버의 self-hosted runner 가 받아 교체한다.
+  # 공개 저장소이므로 main push 로 성공한 CI(또는 main 에서의 수동 실행)에서만 실행하고, runner 라벨은 이 job 에만 쓴다.
+  deploy-home-server:
+    name: Deploy home server
+    needs: publish-manifests
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: [home-server, chainwatch-deploy]
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Check out tested revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Pull GHCR images and replace containers
+        env:
+          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: scripts/deploy-home-server.sh "$DEPLOY_SHA"
+
   # 프런트엔드: Cloudflare Workers. 저장소 변수 CLOUDFLARE_ACCOUNT_ID가 없으면 건너뛴다.
   deploy-frontend:
     name: Deploy frontend (Cloudflare Workers)
@@ -146,7 +175,9 @@ jobs:
       vars.CLOUDFLARE_ACCOUNT_ID != '' &&
       (github.event_name == 'workflow_dispatch' ||
        (github.event.workflow_run.conclusion == 'success' &&
-        github.event.workflow_run.head_branch == 'main'))
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -185,7 +216,9 @@ jobs:
       vars.BACKEND_URL != '' &&
       (github.event_name == 'workflow_dispatch' ||
        (github.event.workflow_run.conclusion == 'success' &&
-        github.event.workflow_run.head_branch == 'main'))
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
