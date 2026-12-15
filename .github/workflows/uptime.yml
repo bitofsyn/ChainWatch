@@ -1,0 +1,94 @@
+name: Uptime
+
+# 사이트와 백엔드가 응답하는지 홈서버 바깥에서 확인한다. 장애면 실행이 실패하고 GitHub가 이메일로 알린다.
+# 장애가 이어지는 동안 메일이 쏟아지지 않도록, 처음 감지했을 때와 그 뒤 6시간마다 한 번만 실패로 끝낸다.
+on:
+  schedule:
+    - cron: "8,18,28,38,48,58 * * * *"
+  workflow_dispatch:
+    inputs:
+      simulate_outage:
+        description: "알림 시험: 없는 주소를 확인해 일부러 실패시킨다"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check site and backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      SITE_URL: https://chainwatch.devfolio-2026.workers.dev/
+      API_URL: https://chainwatch.devfolio-2026.workers.dev/api/health
+      # 시험 실행의 기록이 실제 점검의 알림을 막지 않도록 따로 둔다.
+      STATE_KEY: uptime-${{ inputs.simulate_outage && 'simulated' || 'live' }}
+    steps:
+      - name: Restore last state
+        uses: actions/cache/restore@v4
+        with:
+          path: uptime-state
+          key: ${{ env.STATE_KEY }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ${{ env.STATE_KEY }}-
+
+      - name: Check
+        id: check
+        env:
+          SIMULATE: ${{ inputs.simulate_outage }}
+        run: |
+          [ "$SIMULATE" = "true" ] && API_URL=https://uptime-test.invalid/
+          # 배포 중 재시작(1분 안팎)은 장애로 보지 않도록 30초 간격으로 5번까지 확인한다.
+          probe() {
+            local name=$1 url=$2 expect=$3 code i
+            for i in 1 2 3 4 5; do
+              code=$(curl -sS -L -m 20 -o body -w '%{http_code}' "$url" 2>curl-error) || true
+              if [ "$code" = 200 ] && grep -q "$expect" body; then
+                echo "$name: 정상"
+                return 0
+              fi
+              echo "$name: 응답 이상 (HTTP $code, $i/5) $(head -c 200 curl-error)"
+              [ "$i" = 5 ] || sleep "${PROBE_INTERVAL:-30}"
+            done
+            return 1
+          }
+          down=""
+          probe "웹 사이트" "$SITE_URL" 'id="root"' || down="웹 사이트"
+          probe "백엔드" "$API_URL" '"status":"UP"' || down="${down:+$down, }백엔드"
+
+          now=$(date +%s)
+          last=0
+          [ -f uptime-state ] && last=$(cat uptime-state)
+          case "$last" in ''|*[!0-9]*) last=0 ;; esac
+          save=false
+          alert=false
+          if [ -z "$down" ]; then
+            [ "$last" = 0 ] || { echo 0 > uptime-state; save=true; echo "::notice::장애가 복구되었습니다."; }
+          elif [ $((now - last)) -ge 21600 ]; then
+            echo "$now" > uptime-state
+            save=true
+            alert=true
+          else
+            echo "::warning::$down 장애가 이어지고 있습니다. 이미 알렸으므로 이번 실행은 실패로 표시하지 않습니다."
+          fi
+          { echo "down=$down"; echo "save=$save"; echo "alert=$alert"; } >> "$GITHUB_OUTPUT"
+
+      - name: Save state
+        if: steps.check.outputs.save == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: uptime-state
+          key: ${{ env.STATE_KEY }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Alert
+        if: steps.check.outputs.alert == 'true'
+        env:
+          DOWN: ${{ steps.check.outputs.down }}
+        run: |
+          echo "::error::$DOWN 이(가) 응답하지 않습니다."
+          exit 1
