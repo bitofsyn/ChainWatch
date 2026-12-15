@@ -166,7 +166,7 @@ jobs:
       - name: Pull GHCR images and replace containers
         env:
           DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
-        run: scripts/deploy-home-server.sh "$DEPLOY_SHA"
+        run: deploy/deploy-home-server.sh "$DEPLOY_SHA"
 
   # 프런트엔드: Cloudflare Workers. 저장소 변수 CLOUDFLARE_ACCOUNT_ID가 없으면 건너뛴다.
   deploy-frontend:

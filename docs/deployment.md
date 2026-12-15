@@ -2,7 +2,7 @@
 
 ## 홈서버
 
-홈서버는 `/opt/home-server/chainwatch-deploy/compose.yml`의 `chainwatch-home` 프로젝트로 운영합니다. 아래 VPS 예제의 `docker-compose.prod.yml`과 별도로 관리합니다. GitHub CD는 GHCR에 이미지를 게시한 뒤 홈서버에도 자동으로 배포합니다. 홈서버에 설치한 GitHub Actions self-hosted runner(라벨 `home-server`, `chainwatch-deploy`)가 `Deploy home server` job에서 [`scripts/deploy-home-server.sh`](../scripts/deploy-home-server.sh)를 실행합니다.
+홈서버는 `/opt/home-server/chainwatch-deploy/compose.yml`의 `chainwatch-home` 프로젝트로 운영합니다. 아래 VPS 예제의 `docker-compose.prod.yml`과 별도로 관리합니다. GitHub CD는 GHCR에 이미지를 게시한 뒤 홈서버에도 자동으로 배포합니다. 홈서버에 설치한 GitHub Actions self-hosted runner(라벨 `home-server`, `chainwatch-deploy`)가 `Deploy home server` job에서 [`deploy/deploy-home-server.sh`](../deploy/deploy-home-server.sh)를 실행합니다.
 
 - 해당 커밋의 `backend`·`frontend`·`ai-analysis` GHCR 이미지를 받아 `compose.yml`의 이미지만 바꾸고 세 컨테이너를 교체합니다. 홈서버에서 이미지를 빌드하지 않습니다.
 - PostgreSQL·Kafka·Redis는 설정이 그대로라 재생성되지 않습니다.
@@ -10,7 +10,7 @@
 - 비밀값은 홈서버의 `/opt/home-server/secrets/chainwatch/*.env`(root 소유, docker 그룹 읽기 전용)에만 있고 GitHub에는 저장하지 않습니다.
 - 공개 저장소이므로 runner 작업은 `main` Push로 성공한 CI 또는 `main`에서의 수동 실행에서만 동작합니다. 외부 기여자의 PR 워크플로는 모두 승인을 거치도록 설정했습니다.
 
-수동으로 배포할 때는 홈서버에서 `scripts/deploy-home-server.sh <커밋 SHA 40자>`를 실행합니다. 해당 SHA의 이미지가 GHCR에 게시되어 있어야 합니다.
+수동으로 배포할 때는 홈서버에서 `deploy/deploy-home-server.sh <커밋 SHA 40자>`를 실행합니다. 해당 SHA의 이미지가 GHCR에 게시되어 있어야 합니다.
 
 공개 환경에서는 JWT 인증을 켜고 백엔드 컨테이너에 `CHAINWATCH_DEMO_LOGIN_ENABLED=false`를 유지합니다. 발급한 계정으로 로그인합니다. 격리된 데모 환경에서 `true`로 바꾸면 조회자와 분석가 둘러보기가 함께 활성화됩니다. 분석가 세션으로 이벤트 상태 변경, 담당자 지정, 코멘트, AI 분석 요청을 할 수 있습니다.
 
