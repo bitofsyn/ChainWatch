@@ -16,6 +16,8 @@ docker compose --profile app up --build -d
 
 Grafana(3000)·Prometheus(9090)·Kafka UI(8081)는 `--profile monitoring`을 추가하면 함께 실행됩니다. 종료는 `docker compose --profile app down`이며 데이터 볼륨은 보존됩니다.
 
+홈서버처럼 이미 떠 있는 Grafana에는 `infra/monitoring/grafana/import/chainwatch-home-server.json`을 Dashboards → New → Import로 올리고 Prometheus 데이터 소스를 고릅니다.
+
 ## 환경 설정
 
 비밀값은 커밋하지 않고 환경변수로 주입합니다.
