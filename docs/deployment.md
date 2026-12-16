@@ -22,6 +22,12 @@
 
 Render Blueprint에는 `CHAINWATCH_DEMO_LOGIN_ENABLED=true`가 지정되어 있습니다. 이미 만든 서비스는 Environment에서 값을 확인하고, 변경했다면 백엔드를 재배포합니다.
 
+CD는 첫 job(`Detect app changes`)에서 마지막으로 배포된 커밋과 비교해, 앱에 영향을 주는 변경이 없으면 이미지 빌드와 모든 배포(홈서버 포함)를 건너뜁니다. 판정은 [`deploy/detect-app-changes.sh`](../deploy/detect-app-changes.sh)가 합니다.
+
+- **건너뛰는 변경**: `docs/`, `infra/`, `load-tests/`, `README.md`, `.gitignore`, `docker-compose*.yml`, `ci.yml`·`uptime.yml` 워크플로. 이 목록에 없는 파일이 하나라도 바뀌면 전체를 배포합니다.
+- **항상 배포**: Actions → CD → Run workflow로 수동 실행한 경우, 직전 CD가 실패했거나 취소된 경우, 배포된 커밋을 확인할 수 없는 경우. 저장소 변수나 비밀값만 바꿨다면 수동 실행으로 반영합니다.
+- 건너뛴 커밋은 SHA 태그 이미지가 GHCR에 없습니다. 홈서버에 수동으로 배포하거나 `IMAGE_TAG`로 버전을 고정할 때는 실제로 배포된 커밋을 고릅니다.
+
 ```mermaid
 flowchart LR
     A[main 푸시] --> B[CI] --> C[CD]
