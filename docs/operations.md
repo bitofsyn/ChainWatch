@@ -204,3 +204,27 @@ GitHub Actions가 `main` 브랜치와 Pull Request에서 백엔드, 프론트엔
 ## 사이트 장애 알림
 
 `.github/workflows/uptime.yml`이 10분 간격으로 사이트와 백엔드에 접속합니다(GitHub 사정으로 늦어질 수 있음). 약 2분 동안 다섯 번 모두 실패하면 실행이 실패하고 GitHub가 이메일로 알립니다. 장애가 이어지면 6시간마다 다시 알리고, 복구는 메일로 알리지 않습니다. 알림을 시험하려면 Actions → Uptime → Run workflow에서 `simulate_outage`를 켭니다. 공개 저장소에 60일 동안 활동이 없으면 GitHub가 예약 실행을 끄므로 Actions 화면에서 다시 켜야 합니다.
+
+## 백업 복원 검증 (홈서버)
+
+백업 파일이 만들어졌다는 것만으로는 복원할 수 있는지 알 수 없습니다. 홈서버는 매일 03:30에 만든 백업을 04:30에 임시 PostgreSQL 컨테이너로 실제로 복원해 확인합니다([`deploy/backup-verify/`](../deploy/backup-verify/)).
+
+- 확인 항목: 백업 시각과 체크섬, `pg_restore` 오류, 빠진 테이블, 주요 테이블의 행 수, 백업 직전 거래 포함 여부
+- 운영 DB는 조회만 합니다. 복원용 컨테이너는 네트워크 없이 띄우고, 끝나면 볼륨까지 지웁니다.
+- 백업은 DB와 같은 디스크에 있습니다. 디스크 고장에 대비하려면 외부 사본이 따로 필요합니다.
+
+**설치** (스크립트를 고친 뒤에도 다시 실행합니다)
+
+```bash
+sudo deploy/backup-verify/install.sh
+sudo systemctl start chainwatch-backup-verify
+journalctl -u chainwatch-backup-verify -n 20 --no-pager
+```
+
+설치 스크립트는 node-exporter가 결과 지표를 읽도록 `/opt/home-server/monitoring/compose.yaml`에 옵션 한 줄을 넣고 node-exporter만 다시 시작합니다.
+
+**Grafana 알림**: 아래 값이 25보다 크면 알리고, 데이터가 없을 때(No data)도 알리도록 설정합니다. 검증이 실패하거나 실행되지 않으면 약 한 시간 안에 알림이 옵니다.
+
+```promql
+(time() - chainwatch_backup_verify_last_success_timestamp_seconds) / 3600
+```
