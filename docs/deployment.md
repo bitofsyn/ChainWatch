@@ -24,7 +24,7 @@ Render Blueprint에는 `CHAINWATCH_DEMO_LOGIN_ENABLED=true`가 지정되어 있�
 
 CD는 첫 job(`Detect app changes`)에서 마지막으로 배포된 커밋과 비교해, 앱에 영향을 주는 변경이 없으면 이미지 빌드와 모든 배포(홈서버 포함)를 건너뜁니다. 판정은 [`deploy/detect-app-changes.sh`](../deploy/detect-app-changes.sh)가 합니다.
 
-- **건너뛰는 변경**: `docs/`, `infra/`, `load-tests/`, `README.md`, `.gitignore`, `docker-compose*.yml`, `ci.yml`·`uptime.yml` 워크플로. 이 목록에 없는 파일이 하나라도 바뀌면 전체를 배포합니다.
+- **건너뛰는 변경**: `docs/`, `infra/`, `load-tests/`, `README.md`, `.gitignore`, `docker-compose*.yml`, `.trivyignore.yaml`, `.github/security/`, `.github/dependabot.yml`, `ci.yml`·`uptime.yml`·`security*.yml` 워크플로. 이 목록에 없는 파일이 하나라도 바뀌면 전체를 배포합니다.
 - **항상 배포**: Actions → CD → Run workflow로 수동 실행한 경우, 직전 CD가 실패했거나 취소된 경우, 배포된 커밋을 확인할 수 없는 경우. 저장소 변수나 비밀값만 바꿨다면 수동 실행으로 반영합니다.
 - 건너뛴 커밋은 SHA 태그 이미지가 GHCR에 없습니다. 홈서버에 수동으로 배포하거나 `IMAGE_TAG`로 버전을 고정할 때는 실제로 배포된 커밋을 고릅니다.
 
@@ -58,7 +58,7 @@ flowchart LR
 | Secret | `RENDER_DEPLOY_HOOK_URL` | 3번에서 복사한 URL |
 | Variable | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare 계정 ID |
 | Variable | `BACKEND_URL` | Render 서비스 주소 (예: `https://chainwatch-backend.onrender.com`) |
-| Variable | `SITE_BACKEND_URL` | (선택) 웹 사이트가 부를 백엔드 주소. 지금은 홈서버 터널 주소 `https://chainwatch-api.devpathlab.com`. 없으면 `BACKEND_URL`(Render)을 쓴다. 홈서버에 문제가 생기면 이 변수를 지우고 CD를 다시 실행해 Render로 되돌린다. 두 서버는 DB가 달라 계정 비밀번호와 데이터도 다르다 |
+| Variable | `SITE_BACKEND_URL` | (선택) 웹 사이트가 부를 백엔드 주소. 지금은 홈서버 터널 주소 `https://chainwatch-api.devpathlab.com`. 없으면 `BACKEND_URL`(Render)을 쓴다. 홈서버에 문제가 생기면 이 변수를 지우고 CD를 다시 실행해 Render로 되돌린다. 두 서버는 DB가 달라 계정 비밀번호와 데이터도 다르다. 주소 자체를 바꾸면 `frontend/public/_headers`와 `nginx.conf`의 `connect-src`에도 추가한다 |
 
 `CLOUDFLARE_ACCOUNT_ID`가 없으면 프런트엔드 배포를, `BACKEND_URL`이 없으면 백엔드 배포를 건너뜁니다. 설정을 마친 뒤 Actions → CD → Run workflow로 첫 배포를 실행합니다.
 

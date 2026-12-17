@@ -1,0 +1,23 @@
+# 의존성 업데이트 PR. 묶어서 열어 PR 수를 줄인다. 보안 점검(security.yml)이 각 PR 에서도 돈다.
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /backend
+    schedule: { interval: weekly, day: monday, time: "07:00", timezone: Asia/Seoul }
+    groups:
+      backend: { patterns: ["*"], update-types: [minor, patch] }
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule: { interval: weekly, day: monday, time: "07:00", timezone: Asia/Seoul }
+    groups:
+      frontend: { patterns: ["*"], update-types: [minor, patch] }
+  - package-ecosystem: docker
+    directories: [/backend, /frontend, /ai/analysis-server, /archiver]
+    schedule: { interval: weekly, day: monday, time: "07:00", timezone: Asia/Seoul }
+    groups:
+      docker: { patterns: ["*"], update-types: [minor, patch] }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday, time: "07:00", timezone: Asia/Seoul }
+    groups:
+      actions: { patterns: ["*"] }
