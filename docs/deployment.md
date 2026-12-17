@@ -135,7 +135,7 @@ cloudflared tunnel --url http://127.0.0.1:8088 --no-autoupdate
 노트북이 꺼져 있어도 데모가 계속 동작하도록, 상시 구동되는 무료 서버에 배포하는 절차입니다.
 
 - **서버**: Oracle Cloud Always Free — Ampere A1(ARM) 4 OCPU / 24GB RAM / 200GB 스토리지가 영구 무료라 Kafka·JVM을 포함한 전체 스택을 올릴 수 있는 사실상 유일한 무료 티어입니다.
-- **이미지**: CD 워크플로가 GHCR에 게시하는 멀티아치(amd64·arm64) 이미지를 pull만 해서 사용합니다. VPS에서 소스를 빌드하지 않습니다.
+- **이미지**: CD 워크플로는 홈서버에 맞춰 amd64 이미지만 GHCR에 게시합니다(2026-12-17부터). A1은 ARM이라 이 이미지를 그대로 쓸 수 없으므로, 이 구성을 쓰려면 먼저 `.github/workflows/cd.yml`의 `build-images`에서 `linux/arm64`도 빌드해 멀티아치로 게시하도록 바꿔야 합니다.
 - **공개**: Cloudflare Tunnel. 아웃바운드 연결만 사용하므로 서버 방화벽에 인바운드 포트를 열지 않습니다.
 
 ### 1. Oracle Cloud 인스턴스 준비
@@ -251,7 +251,7 @@ docker compose -f docker-compose.prod.yml --profile tunnel-named --profile autou
 ```mermaid
 flowchart LR
     A[main 푸시] --> B[CI]
-    B --> C[CD: 멀티아치 이미지 빌드]
+    B --> C[CD: arm64 포함 이미지 빌드]
     C --> D[(GHCR)]
     subgraph VPS [Oracle Cloud A1 - Always Free]
         E[watchtower] -->|5분 폴링| D
