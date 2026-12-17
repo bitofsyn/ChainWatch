@@ -5,7 +5,7 @@
 | 영역 | 메서드·경로 | 설명 | 권한 |
 |---|---|---|---|
 | 상태 | `GET /api/health` | 백엔드 상태와 실행 중인 커밋 | 공개 |
-| 인증 | `POST /api/auth/login` | 로그인, 토큰 발급 | 공개 |
+| 인증 | `POST /api/auth/login` | 로그인, 토큰 발급. 실패가 많으면 `429`(`LOGIN_RATE_LIMITED`)와 `Retry-After` | 공개 |
 | 인증 | `POST /api/auth/demo` | 둘러보기 세션 발급(조회자·분석가). 기본 비활성화, 비활성화 시 `401` | 공개 |
 | 인증 | `POST /api/auth/refresh` | 토큰 재발급 | 공개 |
 | 인증 | `GET /api/auth/me` · `POST /api/auth/logout` · `PATCH /api/auth/password` | 내 정보, 로그아웃, 비밀번호 변경 | 로그인 |

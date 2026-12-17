@@ -4,6 +4,7 @@ import com.chainwatch.backend.auth.exception.AuthenticationRequiredException;
 import com.chainwatch.backend.auth.exception.CurrentPasswordMismatchException;
 import com.chainwatch.backend.auth.exception.InvalidCredentialsException;
 import com.chainwatch.backend.auth.exception.InvalidRefreshTokenException;
+import com.chainwatch.backend.auth.exception.LoginRateLimitedException;
 import com.chainwatch.backend.user.service.PasswordPolicyException;
 import com.chainwatch.backend.collector.exception.CollectorException;
 import com.chainwatch.backend.analysis.exception.AiAnalysisException;
@@ -12,6 +13,7 @@ import com.chainwatch.backend.sanctions.exception.SanctionsSyncException;
 import java.io.IOException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
@@ -80,6 +82,13 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleInvalidCredentialsException(InvalidCredentialsException exception) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(ApiErrorResponse.of("INVALID_CREDENTIALS", exception.getMessage()));
+    }
+
+    @ExceptionHandler(LoginRateLimitedException.class)
+    public ResponseEntity<ApiErrorResponse> handleLoginRateLimitedException(LoginRateLimitedException exception) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(exception.retryAfterSeconds()))
+                .body(ApiErrorResponse.of("LOGIN_RATE_LIMITED", exception.getMessage()));
     }
 
     @ExceptionHandler(CurrentPasswordMismatchException.class)

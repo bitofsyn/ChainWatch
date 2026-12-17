@@ -1,5 +1,7 @@
 package com.chainwatch.backend.auth.reset;
 
+import com.chainwatch.backend.common.web.ClientAddress;
+import com.chainwatch.backend.common.web.ClientIpResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -11,7 +13,10 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 public class PasswordResetRequestController {
     private final PasswordResetRequestService service;
-    public PasswordResetRequestController(PasswordResetRequestService service) { this.service = service; }
+    private final ClientIpResolver clientIpResolver;
+    public PasswordResetRequestController(PasswordResetRequestService service, ClientIpResolver clientIpResolver) {
+        this.service = service; this.clientIpResolver = clientIpResolver;
+    }
 
     @PostMapping("/api/auth/password-reset-requests")
     public ResponseEntity<Void> submit(@Valid @RequestBody PasswordResetDtos.Submit body, HttpServletRequest request) {
@@ -31,9 +36,9 @@ public class PasswordResetRequestController {
     public PasswordResetDtos.View reject(@PathVariable Long id, @Valid @RequestBody PasswordResetDtos.Reject body,
             Authentication auth) { return service.reject(id, auth.getName(), body.note()); }
 
-    private static String clientIp(HttpServletRequest request) {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        String value = forwarded == null || forwarded.isBlank() ? request.getRemoteAddr() : forwarded.split(",")[0].trim();
-        return value == null ? null : value.substring(0, Math.min(64, value.length()));
+    /** 여러 방문자가 함께 쓰는 주소는 IP별 요청 제한에 쓰지 않도록 null로 둔다. 계정별 제한은 그대로 적용된다. */
+    private String clientIp(HttpServletRequest request) {
+        ClientAddress client = clientIpResolver.resolve(request);
+        return client.shared() ? null : client.value();
     }
 }
