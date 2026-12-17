@@ -7,7 +7,7 @@
 set -euo pipefail
 
 # 바뀌어도 배포하지 않는 파일. cd.yml 은 일부러 넣지 않았다.
-IGNORED='^(docs/|infra/|load-tests/|README\.md$|\.gitignore$|docker-compose(\.prod)?\.yml$|\.github/workflows/(ci|uptime)\.yml$)'
+IGNORED='^(docs/|infra/|load-tests/|README\.md$|\.gitignore$|docker-compose(\.prod)?\.yml$|\.trivyignore\.yaml$|\.github/(security/|dependabot\.yml$)|\.github/workflows/(ci|uptime|security|security-zap)\.yml$)'
 
 decide() { echo "$2" >&2; echo "deploy=$1"; exit 0; }
 
