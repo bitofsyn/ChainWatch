@@ -73,7 +73,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [backend, frontend, ai-analysis]
+        service: [backend, frontend, ai-analysis, archiver]
         platform: [linux/amd64, linux/arm64]
         include:
           - service: backend
@@ -82,6 +82,8 @@ jobs:
             context: frontend
           - service: ai-analysis
             context: ai/analysis-server
+          - service: archiver
+            context: archiver
           - platform: linux/amd64
             runner: ubuntu-latest
           - platform: linux/arm64
@@ -146,7 +148,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [backend, frontend, ai-analysis]
+        service: [backend, frontend, ai-analysis, archiver]
     steps:
       - name: Download digests
         uses: actions/download-artifact@v4
