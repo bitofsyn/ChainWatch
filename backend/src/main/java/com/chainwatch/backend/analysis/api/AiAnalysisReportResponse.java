@@ -3,7 +3,7 @@ package com.chainwatch.backend.analysis.api;
 import com.chainwatch.backend.analysis.client.AiStructuredAnalysis;
 import com.chainwatch.backend.analysis.domain.AiAnalysisReport;
 import com.chainwatch.backend.analysis.domain.AnalysisStatus;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

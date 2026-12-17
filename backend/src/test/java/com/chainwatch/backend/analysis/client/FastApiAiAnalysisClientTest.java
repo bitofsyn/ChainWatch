@@ -3,7 +3,7 @@ package com.chainwatch.backend.analysis.client;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.chainwatch.backend.analysis.config.AiAnalysisProperties;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
@@ -37,7 +37,7 @@ class FastApiAiAnalysisClientTest {
 
         analyzeWith("", captured);
 
-        assertThat(captured.get().headers().containsKey(FastApiAiAnalysisClient.TOKEN_HEADER)).isFalse();
+        assertThat(captured.get().headers().containsHeader(FastApiAiAnalysisClient.TOKEN_HEADER)).isFalse();
     }
 
     @Test

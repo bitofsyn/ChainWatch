@@ -95,7 +95,7 @@ Kafka 없이도 단독 실행할 수 있습니다. 상세 구조는 [시스템 �
 
 | 영역 | 기술 |
 |---|---|
-| Backend | Java 21, Spring Boot 3.5, Spring Security, Spring Data JPA, Web3j |
+| Backend | Java 21, Spring Boot 4.2, Spring Security, Spring Data JPA, Web3j |
 | Frontend | React 18, TypeScript, Vite, Vitest |
 | AI Server | Python, FastAPI, Pydantic |
 | Database | PostgreSQL 16, H2 |
