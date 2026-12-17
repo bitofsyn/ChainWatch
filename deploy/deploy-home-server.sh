@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 홈서버(chainwatch-home) 배포. GitHub Actions self-hosted runner(home-server)에서 CD 가 실행하며, 서버에서 직접 실행해도 된다.
 #   사용: deploy/deploy-home-server.sh <커밋 SHA 40자>
-# CD 가 GHCR 에 게시한 backend·frontend·ai-analysis 이미지를 받아 compose.yml 의 이미지만 바꾸고 세 컨테이너를 교체한다.
+# CD 가 GHCR 에 게시한 backend·frontend·ai-analysis 이미지를 받아 compose.yml 의 이미지만 바꾸고 컨테이너를 교체한다(archiver 는 compose.yml 에 있을 때만).
 # PostgreSQL·Kafka·Redis 는 설정이 그대로라 재생성되지 않는다. 헬스 체크에 실패하면 이전 compose.yml 로 되돌린다.
 # 공개 저장소의 Actions 로그로 남으므로 env·컨테이너 로그는 출력하지 않는다.
 set -euo pipefail
@@ -18,6 +18,9 @@ SERVICES=(ai-analysis backend frontend)
 compose() { docker compose -f "$COMPOSE_FILE" "$@"; }
 
 image_of() { grep -oE "image: \S*chainwatch-(home-)?$1:\S+" "$COMPOSE_FILE" | sed 's/^image: //'; }
+
+# 거래 보관(archiver)은 선택 서비스다. compose.yml 에 있을 때만 함께 교체한다.
+if [ -n "$(image_of archiver)" ]; then SERVICES+=(archiver); fi
 
 is_up() { curl -fs -m 5 "$1" | grep -q '"status":"UP"'; }
 
@@ -38,6 +41,7 @@ done
 if [ "$(image_of backend)" = "$REGISTRY/chainwatch-backend:$SHA" ] \
    && [ "$(image_of frontend)" = "$REGISTRY/chainwatch-frontend:$SHA" ] \
    && [ "$(image_of ai-analysis)" = "$REGISTRY/chainwatch-ai-analysis:$SHA" ] \
+   && { [[ " ${SERVICES[*]} " != *" archiver "* ]] || [ "$(image_of archiver)" = "$REGISTRY/chainwatch-archiver:$SHA" ]; } \
    && is_up "$BACKEND_HEALTH" && is_up "$FRONTEND_HEALTH"; then
   echo "이미 ${SHA:0:7} 가 배포되어 정상 동작 중입니다"
   exit 0
