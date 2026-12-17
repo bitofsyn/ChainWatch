@@ -1,0 +1,9 @@
+# Cloudflare Workers 정적 자산의 보안 헤더. 홈서버 이미지는 nginx.conf 를 쓰므로 두 곳을 같이 고친다.
+# connect-src: 브라우저가 잠든 서버를 깨울 때 직접 부르는 주소(worker/wake.js). 백엔드 주소를 바꾸면 여기도 바꾼다.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data:; connect-src 'self' https://chainwatch-api.devpathlab.com https://chainwatch-backend.onrender.com https://chainwatch-ai-analysis.onrender.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()

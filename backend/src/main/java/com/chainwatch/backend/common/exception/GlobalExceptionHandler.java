@@ -16,6 +16,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -150,8 +152,20 @@ public class GlobalExceptionHandler {
                 .body(ApiErrorResponse.of("METHOD_NOT_ALLOWED", exception.getMessage()));
     }
 
+    /** 깨진 JSON이나 형식이 다른 본문. 원문 메시지에는 내부 클래스 이름이 들어 있어 응답에 싣지 않는다. */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiErrorResponse> handleUnreadableBody(HttpMessageNotReadableException exception) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ApiErrorResponse.of("BAD_REQUEST", "Request body is missing or malformed"));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiErrorResponse> handleUnexpectedException(Exception exception) {
+        // 지원하지 않는 Content-Type, 빠진 파라미터처럼 Spring이 4xx로 정해 둔 예외는 그 상태를 그대로 쓴다.
+        if (exception instanceof ErrorResponse error && error.getStatusCode().is4xxClientError()) {
+            return ResponseEntity.status(error.getStatusCode())
+                    .body(ApiErrorResponse.of("HTTP_" + error.getStatusCode().value(), "Invalid request"));
+        }
         log.error("Unhandled exception", exception);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(ApiErrorResponse.of("INTERNAL_ERROR", "An unexpected error occurred"));
