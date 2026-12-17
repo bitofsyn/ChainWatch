@@ -23,7 +23,7 @@ import java.time.Instant;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -143,11 +143,11 @@ class OpsOverviewApiTest {
         String body = mockMvc.perform(get("/api/ops/overview").param("range", "24h").param("bucket", "1h"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        com.fasterxml.jackson.databind.JsonNode series =
-                new com.fasterxml.jackson.databind.ObjectMapper().readTree(body).get("series");
+        tools.jackson.databind.JsonNode series =
+                new tools.jackson.databind.ObjectMapper().readTree(body).get("series");
         long collectedSum = 0;
         long detectedSum = 0;
-        for (com.fasterxml.jackson.databind.JsonNode point : series) {
+        for (tools.jackson.databind.JsonNode point : series) {
             collectedSum += point.get("collectedTransactions").asLong();
             detectedSum += point.get("detectedEvents").asLong();
         }

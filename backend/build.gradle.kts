@@ -1,6 +1,6 @@
 plugins {
     id("java")
-    id("org.springframework.boot") version "3.5.16"
+    id("org.springframework.boot") version "4.2.0"
     id("io.spring.dependency-management") version "1.1.7"
 }
 
@@ -17,27 +17,23 @@ repositories {
     mavenCentral()
 }
 
-// Spring Boot 3.5.16 이 정한 버전에 알려진 취약점이 있어 보안 패치 버전으로 올린 것.
-// Spring Boot 를 올릴 때 기본 버전이 아래보다 높아졌으면 지운다(docs/security/README.md).
-extra["tomcat.version"] = "10.1.63"
-extra["netty.version"] = "4.1.142.Final"
-extra["jackson-bom.version"] = "2.21.7"
-extra["postgresql.version"] = "42.7.15"
-extra["commons-lang3.version"] = "3.18.0"
-extra["log4j2.version"] = "2.25.5"
-
 dependencies {
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
     implementation("org.springframework.boot:spring-boot-starter-security")
     implementation("org.springframework.boot:spring-boot-starter-validation")
-    implementation("org.springframework.boot:spring-boot-starter-web")
-    implementation("org.springframework.boot:spring-boot-starter-webflux")
-    implementation("org.springframework.kafka:spring-kafka")
+    implementation("org.springframework.boot:spring-boot-starter-webmvc")
+    // WebFlux 는 HTTP 클라이언트(WebClient)로만 쓴다
+    implementation("org.springframework.boot:spring-boot-starter-webclient")
+    implementation("org.springframework.boot:spring-boot-starter-restclient")
+    implementation("org.springframework.boot:spring-boot-starter-kafka")
     implementation("org.springframework.boot:spring-boot-starter-data-redis")
-    implementation("org.web3j:core:4.14.0")
+    implementation("org.web3j:core:5.0.3") {
+        // AWS KMS 로 거래에 서명할 때만 쓰는 SDK(약 15MB). 이 앱은 블록 조회만 한다.
+        exclude(group = "software.amazon.awssdk")
+    }
     runtimeOnly("io.micrometer:micrometer-registry-prometheus")
-    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:2.10.2")
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.0")
     implementation("io.jsonwebtoken:jjwt-api:0.13.0")
     runtimeOnly("io.jsonwebtoken:jjwt-impl:0.13.0")
     runtimeOnly("io.jsonwebtoken:jjwt-jackson:0.13.0")
@@ -47,15 +43,19 @@ dependencies {
         implementation("org.bouncycastle:bcprov-jdk18on:1.87")
         implementation("org.xerial.snappy:snappy-java:1.1.10.12")
         implementation("at.yawk.lz4:lz4-java:1.16.0")
+        implementation("io.vertx:vertx-core:4.5.27")
     }
 
+    runtimeOnly("org.springframework.boot:spring-boot-h2console")
     runtimeOnly("com.h2database:h2")
     runtimeOnly("org.postgresql:postgresql")
 
-    testImplementation("org.springframework.boot:spring-boot-starter-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-actuator-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-kafka-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-security-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("com.squareup.okhttp3:mockwebserver:4.12.1")
-    testImplementation("org.springframework.kafka:spring-kafka-test")
-    testImplementation("org.springframework.security:spring-security-test")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 

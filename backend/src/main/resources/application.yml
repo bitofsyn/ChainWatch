@@ -7,7 +7,7 @@ spring:
       connect-timeout: 2s
       timeout: 3s
   http:
-    client:
+    clients:
       connect-timeout: 5s   # 아웃바운드 RestClient(웹훅 등) 연결 타임아웃
       read-timeout: 10s      # 응답이 없는 원격이 호출 스레드를 무한 점유하지 않도록 제한
   task:
@@ -21,7 +21,7 @@ spring:
       auto-create: ${CHAINWATCH_KAFKA_ENABLED:true}
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      value-serializer: com.chainwatch.backend.messaging.config.EpochTimeJsonSerializer
       properties:
         "[max.block.ms]": 5000   # 브로커 장애 시 수집 루프가 send()에서 60초씩 멈추지 않도록 제한
         "[spring.json.add.type.headers]": false
@@ -51,7 +51,10 @@ management:
 server:
   port: 8080
   # 클라이언트 IP는 ClientIpResolver가 정한다. 호스팅 환경을 감지해 X-Forwarded-*를 자동으로 적용하지 않게 한다.
-  forward-headers-strategy: none
+  request:
+    header:
+      forwarded:
+        strategy: none
 
 springdoc:
   swagger-ui:

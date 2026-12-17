@@ -2,8 +2,8 @@ package com.chainwatch.backend.analysis.service;
 
 import com.chainwatch.backend.analysis.client.AiStructuredAnalysis;
 import com.chainwatch.backend.event.domain.DetectionEvent;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -45,7 +45,7 @@ final class DemoAiAnalysisSample {
                 "HIGH".equals(level) || "CRITICAL".equals(level) ? "escalate" : "monitor");
         try {
             return OBJECT_MAPPER.writeValueAsString(analysis);
-        } catch (JsonProcessingException failure) {
+        } catch (JacksonException failure) {
             return null;
         }
     }

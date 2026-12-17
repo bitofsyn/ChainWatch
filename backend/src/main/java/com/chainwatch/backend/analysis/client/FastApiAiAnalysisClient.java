@@ -2,8 +2,8 @@ package com.chainwatch.backend.analysis.client;
 
 import com.chainwatch.backend.analysis.config.AiAnalysisProperties;
 import com.chainwatch.backend.analysis.exception.AiAnalysisException;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import java.time.Duration;
 import java.util.List;
 import org.slf4j.Logger;
@@ -124,7 +124,7 @@ public class FastApiAiAnalysisClient implements AiAnalysisClient {
         );
         try {
             return objectMapper.writeValueAsString(structured);
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             log.warn("Failed to serialize structured AI analysis; keeping text-only report", exception);
             return null;
         }
