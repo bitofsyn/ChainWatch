@@ -1,6 +1,6 @@
 plugins {
     id("java")
-    id("org.springframework.boot") version "3.5.0"
+    id("org.springframework.boot") version "3.5.16"
     id("io.spring.dependency-management") version "1.1.7"
 }
 
@@ -17,6 +17,15 @@ repositories {
     mavenCentral()
 }
 
+// Spring Boot 3.5.16 이 정한 버전에 알려진 취약점이 있어 보안 패치 버전으로 올린 것.
+// Spring Boot 를 올릴 때 기본 버전이 아래보다 높아졌으면 지운다(docs/security/README.md).
+extra["tomcat.version"] = "10.1.63"
+extra["netty.version"] = "4.1.142.Final"
+extra["jackson-bom.version"] = "2.21.7"
+extra["postgresql.version"] = "42.7.15"
+extra["commons-lang3.version"] = "3.18.0"
+extra["log4j2.version"] = "2.25.5"
+
 dependencies {
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
@@ -32,6 +41,13 @@ dependencies {
     implementation("io.jsonwebtoken:jjwt-api:0.12.6")
     runtimeOnly("io.jsonwebtoken:jjwt-impl:0.12.6")
     runtimeOnly("io.jsonwebtoken:jjwt-jackson:0.12.6")
+
+    // web3j, kafka-clients 가 가져오는 라이브러리의 보안 패치 버전
+    constraints {
+        implementation("org.bouncycastle:bcprov-jdk18on:1.87")
+        implementation("org.xerial.snappy:snappy-java:1.1.10.12")
+        implementation("at.yawk.lz4:lz4-java:1.11.4")
+    }
 
     runtimeOnly("com.h2database:h2")
     runtimeOnly("org.postgresql:postgresql")
