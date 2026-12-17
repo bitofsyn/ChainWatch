@@ -1,0 +1,12 @@
+[Unit]
+Description=ChainWatch PostgreSQL Backup Restore Check
+After=docker.service chainwatch-postgresql-backup.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+UMask=0077
+ExecStart=/opt/home-server/scripts/verify-chainwatch-backup.sh
+TimeoutStartSec=30min
+Nice=10

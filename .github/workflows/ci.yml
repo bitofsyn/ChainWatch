@@ -147,6 +147,20 @@ jobs:
       - name: Run tests
         run: pytest -q
 
+  backup-verify:
+    name: Backup restore check tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Lint scripts
+        run: shellcheck deploy/backup-verify/*.sh
+
+      - name: Run tests against PostgreSQL containers
+        run: deploy/backup-verify/test.sh
+
   docker:
     name: Docker build (${{ matrix.service }})
     runs-on: ubuntu-latest
