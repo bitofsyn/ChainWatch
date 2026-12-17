@@ -14,8 +14,8 @@ import com.chainwatch.backend.event.repository.DetectionEventRepository;
 import com.chainwatch.backend.messaging.producer.ChainWatchKafkaProducer;
 import com.chainwatch.backend.messaging.producer.DetectedEventMessage;
 import com.chainwatch.backend.transaction.domain.Transaction;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -228,7 +228,7 @@ public class DetectionService {
         }
         try {
             return objectMapper.writeValueAsString(payload);
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             log.warn("Failed to serialize detection evidence for rule {} (eventType={}); storing event without evidence",
                     command.ruleName(), command.eventType(), exception);
             return null;

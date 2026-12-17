@@ -18,7 +18,7 @@ import com.chainwatch.backend.event.repository.DetectionEventRepository;
 import com.chainwatch.backend.security.JwtTokenProvider;
 import com.chainwatch.backend.transaction.domain.Transaction;
 import com.chainwatch.backend.transaction.repository.TransactionRepository;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -26,7 +26,7 @@ import java.util.function.Supplier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -146,7 +146,7 @@ class DemoDataIsolationTest {
         String body = mockMvc.perform(get("/api/users").header("Authorization", admin))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        assertThat(objectMapper.readTree(body).findValuesAsText("username"))
+        assertThat(objectMapper.readTree(body).findValuesAsString("username"))
                 .contains("admin")
                 .doesNotContain(DemoAccountRunner.VIEWER_USERNAME, DemoAccountRunner.ANALYST_USERNAME);
     }

@@ -7,7 +7,7 @@ import java.util.Map;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.boot.autoconfigure.kafka.KafkaProperties;
+import org.springframework.boot.kafka.autoconfigure.KafkaProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
@@ -16,7 +16,7 @@ import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
-import org.springframework.kafka.support.serializer.JsonDeserializer;
+import org.springframework.kafka.support.serializer.JacksonJsonDeserializer;
 import org.springframework.util.backoff.FixedBackOff;
 
 @Configuration
@@ -104,8 +104,8 @@ public class KafkaConsumerConfig {
                         : "earliest"
         );
 
-        JsonDeserializer<T> valueDeserializer = new JsonDeserializer<>(targetType, false);
-        valueDeserializer.addTrustedPackages("com.chainwatch.backend");
+        JacksonJsonDeserializer<T> valueDeserializer = new JacksonJsonDeserializer<>(targetType, false);
+        valueDeserializer.trustedPackages("com.chainwatch.backend");
 
         return new DefaultKafkaConsumerFactory<>(
                 properties,

@@ -8,8 +8,7 @@ import static org.mockito.Mockito.when;
 import com.chainwatch.backend.feed.config.FeedCacheProperties;
 import com.chainwatch.backend.feed.service.FeedCacheService;
 import com.chainwatch.backend.messaging.producer.DetectedEventMessage;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,7 +32,7 @@ class FeedCacheServiceTest {
     @Mock
     private ListOperations<String, String> listOperations;
 
-    private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     private FeedCacheService feedCacheService;
 

@@ -1,12 +1,3 @@
 # 고치지 않고 받아들인 취약점. 이유(statement)와 다시 볼 날짜(expired_at)를 반드시 적는다.
 # 날짜가 지나면 점검이 다시 실패하므로 그때 재검토한다. 자세한 판단은 docs/security/README.md 에 남긴다.
-vulnerabilities:
-  - id: CVE-2026-47892
-    statement: Spring 7 에서만 수정됨. WebFlux 는 HTTP 클라이언트로만 쓰고 함수형 엔드포인트(RouterFunction)가 없다.
-    expired_at: 2027-03-31
-  - id: CVE-2026-47890
-    statement: Spring 7 에서만 수정됨. SSE 로 화면 조각을 보내는 코드가 없다(JSON API 만 제공).
-    expired_at: 2027-03-31
-  - id: CVE-2026-47884
-    statement: Spring 7 에서만 수정됨. XSLT 화면(XsltView)을 쓰지 않는다.
-    expired_at: 2027-03-31
+vulnerabilities: []

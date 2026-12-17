@@ -5,8 +5,8 @@ import com.chainwatch.backend.feed.exception.FeedCacheException;
 import com.chainwatch.backend.messaging.producer.CollectedTransactionMessage;
 import com.chainwatch.backend.messaging.producer.DetectedEventMessage;
 import com.chainwatch.backend.ops.config.InfraProperties;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -83,7 +83,7 @@ public class FeedCacheService {
             stringRedisTemplate.opsForList().remove(key, 0, json);
             stringRedisTemplate.opsForList().leftPush(key, json);
             stringRedisTemplate.opsForList().trim(key, 0, feedCacheProperties.maxSize() - 1L);
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new FeedCacheException("Failed to serialize feed payload", exception);
         }
     }
@@ -110,7 +110,7 @@ public class FeedCacheService {
     private <T> T readValue(String value, Class<T> type) {
         try {
             return objectMapper.readValue(value, type);
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new FeedCacheException("Failed to deserialize feed payload", exception);
         }
     }

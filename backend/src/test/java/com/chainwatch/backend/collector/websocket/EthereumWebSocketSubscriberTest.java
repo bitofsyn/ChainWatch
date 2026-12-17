@@ -12,7 +12,7 @@ import com.chainwatch.backend.collector.config.EthereumProperties;
 import com.chainwatch.backend.collector.config.ProviderType;
 import com.chainwatch.backend.collector.metrics.CollectorMetrics;
 import com.chainwatch.backend.collector.service.BlockCollectionService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.reactivex.processors.PublishProcessor;
 import java.io.IOException;
