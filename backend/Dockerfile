@@ -16,8 +16,13 @@ RUN java -Djarmode=tools -jar build/libs/*.jar extract --destination extracted -
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y --no-install-recommends curl \
-    && rm -rf /var/lib/apt/lists/*
+# 기반 이미지에 아직 들어가지 않은 OS 보안 패치를 적용한다. 이 층은 캐시되므로,
+# 보안 점검(Trivy)이 OS 패키지 취약점을 찾으면 날짜를 바꿔 다시 받는다.
+ARG OS_PATCH_DATE=2026-12-17
+# pebble 은 Ubuntu 기반 이미지에 딸려 오는 서비스 관리자로, 쓰지 않으면서 취약점만 남겨 지운다.
+RUN echo "OS patches: $OS_PATCH_DATE" && apt-get update && apt-get upgrade -y \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/* /usr/bin/pebble
 
 COPY --from=build /app/extracted/ ./
 

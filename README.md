@@ -136,6 +136,7 @@ docker compose --profile app down            # 종료
 | 문서 | 내용 |
 |---|---|
 | [시스템 구조](docs/architecture.md) | 처리 흐름, 탐지 규칙과 판단 근거, AI 분석 방식 |
+| [보안 점검](docs/security/README.md) | OWASP Top 10 자동 점검 범위, 실행 시점, 취약점 처리 절차 |
 | [실행·설정·테스트](docs/operations.md) | 환경변수, 운영 설정, 개별 실행과 테스트, CI/CD, 보안 주의사항 |
 | [배포](docs/deployment.md) | 홈서버 운영, Cloudflare Workers·Render 자동 배포, Quick Tunnel 임시 공개, VPS 상시 운영 |
 | [주요 API](docs/api.md) | 전체 API 목록과 역할별 권한 |
