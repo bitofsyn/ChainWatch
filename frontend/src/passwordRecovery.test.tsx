@@ -76,6 +76,27 @@ describe("로그인 화면의 비밀번호 초기화 요청", () => {
   });
 });
 
+describe("로그인 시도 제한", () => {
+  it.each([
+    [{ "Retry-After": "840" }, "약 14분 뒤에"],
+    [{ "Retry-After": "30" }, "30초 뒤에"],
+    [{}, "잠시 뒤에"]
+  ])("429를 받으면 다시 시도하지 않고 기다릴 시간을 안내한다 %o", async (headers, expected) => {
+    fetchMock.mockResolvedValue(Response.json(
+      { code: "LOGIN_RATE_LIMITED", message: "Too many login attempts. Try again later" },
+      { status: 429, headers: headers as Record<string, string> }
+    ));
+    render(<AuthProvider><LoginPage nextPath="/" /></AuthProvider>);
+    fireEvent.change(screen.getByLabelText("아이디"), { target: { value: "admin" } });
+    fireEvent.change(screen.getByLabelText("비밀번호", { exact: true }), { target: { value: "wrong" } });
+    fireEvent.click(screen.getByRole("button", { name: "로그인" }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain(expected);
+    // 서버 깨우기 요청도 보내지 않는다.
+    expect(fetchMock.mock.calls.map(([path]) => path)).toEqual(["/api/auth/login"]);
+  });
+});
+
 describe("관리자의 초기화 요청 승인", () => {
   beforeEach(() => {
     vi.spyOn(window, "confirm").mockReturnValue(true);

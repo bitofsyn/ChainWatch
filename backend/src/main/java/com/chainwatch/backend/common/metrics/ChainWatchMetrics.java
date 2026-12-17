@@ -52,6 +52,15 @@ public class ChainWatchMetrics {
                 .increment();
     }
 
+    /** 횟수 제한으로 거절한 로그인 요청 수. scope는 account_ip 또는 ip. */
+    public void recordLoginRateLimited(String scope) {
+        Counter.builder("chainwatch.auth.login.rate.limited")
+                .description("Login requests rejected by the attempt limit")
+                .tag("scope", safe(scope))
+                .register(meterRegistry)
+                .increment();
+    }
+
     private String safe(String value) {
         return value != null ? value : "unknown";
     }
