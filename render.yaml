@@ -50,6 +50,9 @@ services:
         generateValue: true
       - key: CHAINWATCH_PASSWORD_PEPPER
         generateValue: true
+      # 프런트엔드 Worker의 PROXY_SECRET과 같은 값. 로그인 제한과 감사 로그에 방문자 IP를 쓰기 위해 필요하다.
+      - key: CHAINWATCH_PROXY_SECRET
+        sync: false
       - key: CHAINWATCH_ADMIN_USERNAME
         value: admin
       # 최초 계정 생성용. `{noop}비밀번호` 형식으로 입력하면 저장 시 BCrypt로 인코딩된다.

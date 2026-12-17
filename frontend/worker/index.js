@@ -24,6 +24,7 @@ export default {
     const headers = new Headers(request.headers);
     headers.set("X-Forwarded-Host", url.host);
     headers.set("X-Forwarded-Proto", url.protocol.replace(":", ""));
+    setVisitorIp(headers, request.headers.get("CF-Connecting-IP"), env.PROXY_SECRET);
 
     let response;
     try {
@@ -43,6 +44,21 @@ export default {
     return response;
   },
 };
+
+/**
+ * 백엔드에 방문자 IP를 알린다. 다른 존의 백엔드는 CF-Connecting-IP로 Workers 공용 주소를 받으므로 따로 전달하고,
+ * Worker가 보낸 값임을 백엔드와 공유한 PROXY_SECRET으로 확인하게 한다. 방문자가 보낸 같은 이름의 헤더는 버린다.
+ */
+function setVisitorIp(headers, visitorIp, proxySecret) {
+  headers.delete("X-Forwarded-For");
+  headers.delete("X-Real-IP");
+  headers.delete("X-ChainWatch-Client-IP");
+  headers.delete("X-ChainWatch-Proxy-Secret");
+  if (visitorIp && proxySecret) {
+    headers.set("X-ChainWatch-Client-IP", visitorIp);
+    headers.set("X-ChainWatch-Proxy-Secret", proxySecret);
+  }
+}
 
 function wakingResponse() {
   return Response.json(

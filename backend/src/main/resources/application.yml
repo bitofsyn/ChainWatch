@@ -1,6 +1,11 @@
 spring:
   application:
     name: chainwatch-backend
+  data:
+    redis:
+      # 연결이 끊긴 Redis가 로그인 같은 요청을 기본 60초까지 붙잡지 않도록 제한
+      connect-timeout: 2s
+      timeout: 3s
   http:
     client:
       connect-timeout: 5s   # 아웃바운드 RestClient(웹훅 등) 연결 타임아웃
@@ -45,6 +50,8 @@ management:
 
 server:
   port: 8080
+  # 클라이언트 IP는 ClientIpResolver가 정한다. 호스팅 환경을 감지해 X-Forwarded-*를 자동으로 적용하지 않게 한다.
+  forward-headers-strategy: none
 
 springdoc:
   swagger-ui:
@@ -64,6 +71,13 @@ chainwatch:
     jwt-enabled: ${CHAINWATCH_JWT_ENABLED:false}
     # JWT를 켠 환경에서 Prometheus가 /actuator/prometheus를 수집할 때 쓰는 Bearer 토큰. 비우면 ADMIN만 볼 수 있다.
     metrics-scrape-token: ${CHAINWATCH_METRICS_SCRAPE_TOKEN:}
+    # 프런트엔드 Worker와 공유하는 값(Worker의 PROXY_SECRET). Worker가 전달한 방문자 IP를 믿을지 판단한다.
+    proxy-secret: ${CHAINWATCH_PROXY_SECRET:}
+    login-rate-limit:
+      # 첫 실패부터 window 동안 센다. 같은 IP에서 같은 계정으로, 또는 같은 IP 전체에서 이 횟수를 넘으면 429.
+      max-failures-per-account-ip: ${CHAINWATCH_LOGIN_MAX_FAILURES_PER_ACCOUNT_IP:5}
+      max-failures-per-ip: ${CHAINWATCH_LOGIN_MAX_FAILURES_PER_IP:30}
+      window: ${CHAINWATCH_LOGIN_RATE_LIMIT_WINDOW:15m}
     jwt-secret: ${CHAINWATCH_JWT_SECRET:chainwatch-local-dev-secret-key-change-in-production-0123456789}
     jwt-expiration-minutes: 60
     refresh-expiration-days: ${CHAINWATCH_REFRESH_EXPIRATION_DAYS:14}

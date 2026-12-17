@@ -39,6 +39,14 @@ groups:
           summary: "ChainWatch AI analysis failing repeatedly"
           description: "More than 3 AI analysis failures in 15 minutes. Check ai-analysis server health."
 
+      - alert: LoginRateLimited
+        expr: sum(increase(chainwatch_auth_login_rate_limited_total[15m])) > 20
+        labels:
+          severity: warning
+        annotations:
+          summary: "ChainWatch is rejecting many login attempts"
+          description: "More than 20 login requests were rejected by the attempt limit in 15 minutes. Check LOGIN_RATE_LIMITED entries in the audit log."
+
       - alert: JvmHeapPressure
         expr: >
           sum(jvm_memory_used_bytes{area="heap", service="chainwatch-backend"})

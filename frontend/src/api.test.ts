@@ -17,6 +17,10 @@ describe("isServerWakingError", () => {
     expect(isServerWakingError(new TypeError("Failed to fetch"))).toBe(true);
   });
 
+  it("백엔드가 코드를 담아 보낸 429는 요청 횟수 제한이라 다시 시도하지 않는다", () => {
+    expect(isServerWakingError(new ApiError(429, "Too many", "LOGIN_RATE_LIMITED", 60))).toBe(false);
+  });
+
   it("인증 실패·일반 오류·요청 취소는 다시 시도하지 않는다", () => {
     expect([400, 401, 403, 404, 500].some((status) => isServerWakingError(new ApiError(status)))).toBe(false);
     expect(isServerWakingError(new DOMException("aborted", "AbortError"))).toBe(false);

@@ -2,7 +2,7 @@ package com.chainwatch.backend.audit.service;
 
 import com.chainwatch.backend.audit.domain.AuditLog;
 import com.chainwatch.backend.audit.repository.AuditLogRepository;
-import jakarta.servlet.http.HttpServletRequest;
+import com.chainwatch.backend.common.web.ClientIpResolver;
 import java.time.Instant;
 import java.util.stream.Collectors;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -29,9 +29,11 @@ public class AuditLogService {
     private static final int MAX_CLIENT_IP_LENGTH = 64;
 
     private final AuditLogRepository auditLogRepository;
+    private final ClientIpResolver clientIpResolver;
 
-    public AuditLogService(AuditLogRepository auditLogRepository) {
+    public AuditLogService(AuditLogRepository auditLogRepository, ClientIpResolver clientIpResolver) {
         this.auditLogRepository = auditLogRepository;
+        this.clientIpResolver = clientIpResolver;
     }
 
     /** 현재 SecurityContext의 인증 주체를 actor로 사용해 기록한다. */
@@ -72,17 +74,12 @@ public class AuditLogService {
         return roles.isBlank() ? null : roles;
     }
 
-    private static String resolveClientIp() {
+    private String resolveClientIp() {
         RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
         if (!(attributes instanceof ServletRequestAttributes servletAttributes)) {
             return null;
         }
-        HttpServletRequest request = servletAttributes.getRequest();
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
-        }
-        return request.getRemoteAddr();
+        return clientIpResolver.resolve(servletAttributes.getRequest()).value();
     }
 
     private static String truncate(String value, int maxLength) {
