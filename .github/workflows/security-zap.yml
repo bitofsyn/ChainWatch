@@ -1,0 +1,97 @@
+name: Security (ZAP)
+
+# 실행 중인 앱을 OWASP ZAP 으로 공격해 본다. 대상은 이 job 이 띄운 컨테이너뿐이며 운영 사이트는 건드리지 않는다.
+# 시간이 오래 걸려 매주 실행하고, PR 에서는 점검 설정이 바뀔 때만 돌린다.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/security-zap.yml
+      - .github/security/**
+      - frontend/nginx.conf
+      - backend/src/main/java/com/chainwatch/backend/config/SecurityConfig.java
+  schedule:
+    - cron: "30 21 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-zap-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  zap:
+    name: ZAP scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      security-events: write
+    env:
+      ZAP_IMAGE: ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
+      API: http://127.0.0.1:18080
+      SITE: http://127.0.0.1:8088
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Start the app with login enabled
+        run: |
+          admin_password=$(openssl rand -hex 16)
+          echo "::add-mask::$admin_password"
+          echo "ADMIN_PASSWORD=$admin_password" >> "$GITHUB_ENV"
+          export CHAINWATCH_JWT_ENABLED=true CHAINWATCH_JWT_SECRET CHAINWATCH_PASSWORD_PEPPER
+          CHAINWATCH_JWT_SECRET=$(openssl rand -hex 32)
+          CHAINWATCH_PASSWORD_PEPPER=$(openssl rand -hex 32)
+          export CHAINWATCH_ADMIN_USERNAME=admin CHAINWATCH_ADMIN_PASSWORD="{noop}$admin_password"
+          docker compose --profile app up -d --build postgres redis kafka backend frontend
+          curl -sf --retry 60 --retry-delay 3 --retry-all-errors -o /dev/null "$API/api/health"
+
+      - name: Log in and prepare the API definition
+        run: |
+          token=$(jq -n --arg p "$ADMIN_PASSWORD" '{username: "admin", password: $p}' \
+            | curl -sf -H 'Content-Type: application/json' -d @- "$API/api/auth/login" | jq -er .accessToken)
+          echo "::add-mask::$token"
+          echo "TOKEN=$token" >> "$GITHUB_ENV"
+          mkdir zap && chmod 777 zap
+          # 뺀 경로: 점검용 로그인이 풀리는 것(로그아웃·비밀번호·계정 변경)과 외부 서버를 부르는 것(수집·제재 목록 동기화)
+          curl -sf -H "Authorization: Bearer $token" "$API/v3/api-docs" | jq '
+            .servers = [{url: env.API}]
+            | .paths |= with_entries(select(.key | test("^/api/(auth/(logout|password)$|users/[{]|admin/password-reset-requests/[{]|collector/blocks|sanctions/sync)") | not))
+          ' > zap/openapi.json
+          echo "점검할 API 경로: $(jq '.paths | length' zap/openapi.json)개"
+
+      - name: Scan the API as an administrator
+        run: |
+          status=0
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk" -e ZAP_AUTH_HEADER_VALUE="Bearer $TOKEN" "$ZAP_IMAGE" \
+            zap-api-scan.py -t openapi.json -f openapi -O "$API" -T 40 -I -J api.json > zap/api.log 2>&1 || status=$?
+          echo "ZAP 종료 코드: $status"
+          [ -s zap/api.json ]
+
+      - name: Scan the web site
+        run: |
+          status=0
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk" "$ZAP_IMAGE" \
+            zap-baseline.py -t "$SITE" -I -J site.json > zap/site.log 2>&1 || status=$?
+          echo "ZAP 종료 코드: $status"
+          [ -s zap/site.json ]
+
+      # 로그인이 중간에 풀리면 401 만 받은 채로 "문제 없음"이 되므로 확인한다.
+      - name: Check that the scan stayed logged in
+        run: |
+          curl -sf -o /dev/null -H "Authorization: Bearer $TOKEN" "$API/api/auth/me"
+
+      - name: Convert results
+        run: .github/security/zap-to-sarif.py zap/api.json zap/site.json > zap.sarif
+
+      - name: Upload results
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: zap.sarif
+          category: zap
+
+      - name: Fail on findings
+        run: .github/security/check-sarif.sh zap.sarif

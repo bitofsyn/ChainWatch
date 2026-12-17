@@ -31,7 +31,7 @@ jobs:
       STATE_KEY: uptime-${{ inputs.simulate_outage && 'simulated' || 'live' }}
     steps:
       - name: Restore last state
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: uptime-state
           key: ${{ env.STATE_KEY }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -80,7 +80,7 @@ jobs:
 
       - name: Save state
         if: steps.check.outputs.save == 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: uptime-state
           key: ${{ env.STATE_KEY }}-${{ github.run_id }}-${{ github.run_attempt }}
