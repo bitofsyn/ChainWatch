@@ -8,6 +8,16 @@ from urllib.parse import urlsplit
 # GitHub 의 security-severity 점수(Medium 4.0 이상, High 7.0 이상)
 SEVERITY = {2: "5.0", 3: "8.0"}
 
+# 받아들인 결과. (alertRef, 근거에 들어 있는 문자열): 이유
+ACCEPTED = {
+    ("90003", "fonts.googleapis.com"): "Google Fonts CSS 는 브라우저마다 내용이 달라 해시를 고정할 수 없다. "
+                                      "CSP 로 스타일과 글꼴만 허용한다.",
+}
+
+
+def accepted(alert: dict, instance: dict) -> bool:
+    return any(alert["alertRef"] == ref and part in instance.get("evidence", "") for ref, part in ACCEPTED)
+
 
 def text(value: str) -> str:
     return re.sub(r"<[^>]+>", " ", value or "").strip() or "-"
@@ -21,6 +31,9 @@ def convert(reports: list[dict]) -> dict:
                 risk = int(alert["riskcode"])
                 if risk not in SEVERITY:
                     continue
+                instances = [i for i in alert.get("instances", []) if not accepted(alert, i)]
+                if not instances:
+                    continue
                 rule_id = f"zap-{alert['alertRef']}"
                 rules[rule_id] = {
                     "id": rule_id,
@@ -31,7 +44,7 @@ def convert(reports: list[dict]) -> dict:
                     "properties": {"tags": ["security"], "security-severity": SEVERITY[risk]},
                 }
                 # 같은 문제가 파라미터마다 반복되므로 메서드와 경로로 묶는다.
-                places = {(i.get("method", ""), urlsplit(i["uri"]).path.strip("/")) for i in alert.get("instances", [])}
+                places = {(i.get("method", ""), urlsplit(i["uri"]).path.strip("/")) for i in instances}
                 for method, path in sorted(places):
                     results.append({
                         "ruleId": rule_id,
