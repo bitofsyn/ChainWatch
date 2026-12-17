@@ -66,6 +66,17 @@ flowchart LR
 
 Render 환경변수 화면에서 값을 저장해도 배포가 시작되지 않을 때가 있습니다. 저장한 뒤 Events에 "Deploy started"가 없으면 Manual Deploy → Deploy latest commit을 누르거나 Actions → CD → Run workflow로 다시 배포합니다.
 
+### 방문자 IP 전달
+
+로그인 제한과 감사 로그는 방문자 IP를 씁니다. Worker와 백엔드의 도메인이 다르면 Cloudflare가 백엔드에 Workers 공용 주소만 알려 주므로, Worker가 방문자 IP를 공유 비밀값과 함께 전달합니다. 양쪽에 같은 값을 한 번 설정합니다.
+
+1. `openssl rand -hex 32`로 값을 만듭니다.
+2. 백엔드 환경변수 `CHAINWATCH_PROXY_SECRET`에 넣고 컨테이너를 다시 만듭니다(홈서버는 secrets의 env 파일, Render는 Environment).
+3. `frontend/`에서 `npx wrangler@4 secret put PROXY_SECRET`으로 Worker에 같은 값을 넣습니다. 이후 CD가 배포해도 유지됩니다.
+4. 사이트에서 로그인한 뒤 감사 로그의 IP가 자신의 공인 IP인지 확인합니다. `2a06:98c0:3600::`으로 시작하면 값이 없거나 서로 다른 것입니다.
+
+값이 없거나 달라도 로그인은 되지만 방문자별로 구분되지 않으므로, 배포할 때 함께 설정합니다.
+
 ### 운영 DB 선택과 교체
 
 Render의 무료 Postgres는 만든 지 30일이 지나면 만료되어 접속이 막히므로 상시 데모에는 쓰지 않습니다. 기간 제한이 없는 외부 PostgreSQL을 연결합니다. 아래는 2026년 11월 기준이며, 무료 플랜은 자주 바뀌니 각 서비스의 요금 페이지에서 다시 확인하세요.

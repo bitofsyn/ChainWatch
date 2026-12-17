@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import com.chainwatch.backend.audit.domain.AuditLog;
 import com.chainwatch.backend.audit.repository.AuditLogRepository;
+import com.chainwatch.backend.common.web.ClientIpResolver;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,7 +27,7 @@ class AuditLogServiceTest {
     void setUp() {
         auditLogRepository = mock(AuditLogRepository.class);
         when(auditLogRepository.save(any(AuditLog.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        auditLogService = new AuditLogService(auditLogRepository);
+        auditLogService = new AuditLogService(auditLogRepository, new ClientIpResolver(""));
         SecurityContextHolder.clearContext();
     }
 

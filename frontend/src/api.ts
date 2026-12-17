@@ -39,7 +39,9 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     public serverMessage: string | null = null,
-    public serverCode: string | null = null
+    public serverCode: string | null = null,
+    /** 서버가 Retry-After로 알려 준 대기 시간(초). */
+    public retryAfterSeconds: number | null = null
   ) {
     super(serverMessage ?? `API request failed: ${status}`);
   }
@@ -48,10 +50,11 @@ export class ApiError extends Error {
 /**
  * 서버가 잠들었거나 깨어나는 중이라 생긴 실패인지. 호스팅·Worker가 돌려준 429·502·503·504와
  * 연결 자체의 실패(fetch가 던지는 TypeError)가 해당한다. 요청 취소(AbortError)는 아니다.
+ * 백엔드가 오류 코드를 담아 직접 보낸 429는 요청 횟수 제한이므로 다시 시도하지 않는다.
  */
 export function isServerWakingError(error: unknown): boolean {
   if (error instanceof ApiError) {
-    return suggestsSleepingServer(error.status);
+    return suggestsSleepingServer(error.status) && !(error.status === 429 && error.serverCode != null);
   }
   return error instanceof TypeError;
 }
@@ -102,7 +105,8 @@ async function parseError(response: Response): Promise<ApiError> {
     serverMessage = null;
     serverCode = null;
   }
-  return new ApiError(response.status, serverMessage, serverCode);
+  const retryAfter = Number.parseInt(response.headers.get("Retry-After") ?? "", 10);
+  return new ApiError(response.status, serverMessage, serverCode, Number.isNaN(retryAfter) ? null : retryAfter);
 }
 
 export async function requestJson<T>(
@@ -118,7 +122,10 @@ export async function requestJson<T>(
     }
     try {
       const response = await fetch(url, { ...init, headers });
-      if (suggestsSleepingServer(response.status)) {
+      // JSON 429는 깨어 있는 백엔드가 보낸 요청 횟수 제한이다.
+      const rateLimited =
+        response.status === 429 && (response.headers.get("Content-Type") ?? "").includes("application/json");
+      if (suggestsSleepingServer(response.status) && !rateLimited) {
         void wakeServers();
       }
       return response;

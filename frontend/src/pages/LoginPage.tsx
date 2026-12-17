@@ -73,6 +73,12 @@ export function LoginPage({ nextPath }: LoginPageProps) {
         ? "둘러보기가 비활성화되어 있습니다. 발급받은 계정으로 로그인해주세요."
         : "아이디 또는 비밀번호가 올바르지 않습니다.";
     }
+    if (cause instanceof ApiError && cause.serverCode === "LOGIN_RATE_LIMITED") {
+      const wait = cause.retryAfterSeconds == null
+        ? "잠시"
+        : cause.retryAfterSeconds < 60 ? `${cause.retryAfterSeconds}초` : `약 ${Math.ceil(cause.retryAfterSeconds / 60)}분`;
+      return `로그인 시도가 너무 많아 잠시 제한되었습니다. ${wait} 뒤에 다시 시도해주세요.`;
+    }
     return "서버에 연결하지 못했습니다. 서버가 깨어나는 중일 수 있으니 1~2분 뒤 다시 시도해주세요.";
   }
 

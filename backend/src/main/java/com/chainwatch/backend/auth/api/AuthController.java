@@ -1,7 +1,10 @@
 package com.chainwatch.backend.auth.api;
 
 import com.chainwatch.backend.auth.exception.AuthenticationRequiredException;
+import com.chainwatch.backend.auth.ratelimit.LoginRateLimiter;
 import com.chainwatch.backend.auth.service.AuthService;
+import com.chainwatch.backend.common.web.ClientIpResolver;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -18,14 +21,20 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+    private final LoginRateLimiter loginRateLimiter;
+    private final ClientIpResolver clientIpResolver;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, LoginRateLimiter loginRateLimiter,
+            ClientIpResolver clientIpResolver) {
         this.authService = authService;
+        this.loginRateLimiter = loginRateLimiter;
+        this.clientIpResolver = clientIpResolver;
     }
 
     @PostMapping("/login")
-    public LoginResponse login(@Valid @RequestBody LoginRequest request) {
-        return authService.login(request);
+    public LoginResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
+        return loginRateLimiter.guard(
+                request.username(), clientIpResolver.resolve(httpRequest), () -> authService.login(request));
     }
 
     /** 둘러보기: 비밀번호 없이 데모 조회자·분석가 세션을 발급한다. */

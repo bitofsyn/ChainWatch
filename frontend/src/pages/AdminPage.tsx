@@ -733,7 +733,8 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   COLLECTOR_COLLECT_BLOCK: "블록 수집/재처리",
   DETECTION_THRESHOLD_UPDATE: "탐지 threshold 변경",
   LOGIN_SUCCESS: "로그인 성공",
-  LOGIN_FAILURE: "로그인 실패"
+  LOGIN_FAILURE: "로그인 실패",
+  LOGIN_RATE_LIMITED: "로그인 시도 제한"
 };
 
 const AUDIT_PAGE_SIZE = 20;

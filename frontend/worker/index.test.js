@@ -97,6 +97,31 @@ describe("backend proxy", () => {
     expect(String(fetchMock.mock.calls[0][0])).toBe("https://chainwatch-backend.onrender.com/api/events?page=1");
   });
 
+  it("방문자가 보낸 IP 헤더를 버리고 Cloudflare가 확인한 IP를 공유 비밀값과 함께 전달한다", async () => {
+    const forged = {
+      "CF-Connecting-IP": "198.51.100.7",
+      "X-Forwarded-For": "203.0.113.99",
+      "X-Real-IP": "203.0.113.99",
+      "X-ChainWatch-Client-IP": "203.0.113.99",
+      "X-ChainWatch-Proxy-Secret": "guess",
+    };
+    const request = () => new Request("https://chainwatch.example/api/auth/login", { method: "POST", headers: forged });
+
+    let fetchMock = backendReturns(Response.json({}));
+    await worker.fetch(request(), { ...env, PROXY_SECRET: "shared" });
+    let sent = fetchMock.mock.calls[0][1].headers;
+    expect(sent.get("X-Forwarded-For")).toBeNull();
+    expect(sent.get("X-Real-IP")).toBeNull();
+    expect(sent.get("X-ChainWatch-Client-IP")).toBe("198.51.100.7");
+    expect(sent.get("X-ChainWatch-Proxy-Secret")).toBe("shared");
+
+    fetchMock = backendReturns(Response.json({}));
+    await worker.fetch(request(), env);
+    sent = fetchMock.mock.calls[0][1].headers;
+    expect(sent.get("X-ChainWatch-Client-IP")).toBeNull();
+    expect(sent.get("X-ChainWatch-Proxy-Secret")).toBeNull();
+  });
+
   it("/api가 아닌 요청은 정적 자산으로 보낸다", async () => {
     const response = await worker.fetch(new Request("https://chainwatch.example/"), env);
 
