@@ -1,0 +1,19 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY app ./app
+
+# 이름 있는 볼륨은 처음 만들 때 이 디렉터리의 소유자를 물려받는다.
+RUN useradd --system --no-create-home --shell /usr/sbin/nologin chainwatch \
+    && mkdir -p /data && chown chainwatch /data
+USER chainwatch
+VOLUME /data
+
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 --start-period=60s \
+  CMD python -c "import os,sys,time; sys.exit(time.time() - os.path.getmtime('/tmp/archiver-heartbeat') > 180)"
+
+CMD ["python", "-m", "app.main"]

@@ -4,7 +4,7 @@
 
 홈서버는 `/opt/home-server/chainwatch-deploy/compose.yml`의 `chainwatch-home` 프로젝트로 운영합니다. 아래 VPS 예제의 `docker-compose.prod.yml`과 별도로 관리합니다. GitHub CD는 GHCR에 이미지를 게시한 뒤 홈서버에도 자동으로 배포합니다. 홈서버에 설치한 GitHub Actions self-hosted runner(라벨 `home-server`, `chainwatch-deploy`)가 `Deploy home server` job에서 [`deploy/deploy-home-server.sh`](../deploy/deploy-home-server.sh)를 실행합니다.
 
-- 해당 커밋의 `backend`·`frontend`·`ai-analysis` GHCR 이미지를 받아 `compose.yml`의 이미지만 바꾸고 세 컨테이너를 교체합니다. 홈서버에서 이미지를 빌드하지 않습니다.
+- 해당 커밋의 `backend`·`frontend`·`ai-analysis` GHCR 이미지를 받아 `compose.yml`의 이미지만 바꾸고 세 컨테이너를 교체합니다. `compose.yml`에 거래 보관 서비스([`archiver`](../archiver/README.md))가 있으면 함께 교체합니다. 홈서버에서 이미지를 빌드하지 않습니다.
 - PostgreSQL·Kafka·Redis는 설정이 그대로라 재생성되지 않습니다.
 - 백엔드와 Web UI 프록시의 `/api/health`가 `UP`이 되지 않으면 이전 `compose.yml`로 되돌립니다.
 - 비밀값은 홈서버의 `/opt/home-server/secrets/chainwatch/*.env`(root 소유, docker 그룹 읽기 전용)에만 있고 GitHub에는 저장하지 않습니다.
