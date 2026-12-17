@@ -1,4 +1,5 @@
 # 의존성 업데이트 PR. 묶어서 열어 PR 수를 줄인다. 보안 점검(security.yml)이 각 PR 에서도 돈다.
+# 메이저 업데이트는 코드 수정이 필요한 경우가 많아 자동으로 열지 않고 직접 계획해서 올린다.
 version: 2
 updates:
   - package-ecosystem: gradle
@@ -6,16 +7,25 @@ updates:
     schedule: { interval: weekly, day: monday, time: "07:00", timezone: Asia/Seoul }
     groups:
       backend: { patterns: ["*"], update-types: [minor, patch] }
+    ignore:
+      - { dependency-name: "*", update-types: ["version-update:semver-major"] }
   - package-ecosystem: npm
     directory: /frontend
     schedule: { interval: weekly, day: monday, time: "07:00", timezone: Asia/Seoul }
     groups:
       frontend: { patterns: ["*"], update-types: [minor, patch] }
+    ignore:
+      - { dependency-name: "*", update-types: ["version-update:semver-major"] }
   - package-ecosystem: docker
     directories: [/backend, /frontend, /ai/analysis-server, /archiver]
     schedule: { interval: weekly, day: monday, time: "07:00", timezone: Asia/Seoul }
     groups:
       docker: { patterns: ["*"], update-types: [minor, patch] }
+    ignore:
+      - { dependency-name: "*", update-types: ["version-update:semver-major"] }
+      # 마이너 버전이 사실상 메이저 업데이트다(Python 3.12 → 3.13, nginx 안정판 → 개발판).
+      - { dependency-name: python, update-types: ["version-update:semver-minor"] }
+      - { dependency-name: nginx, update-types: ["version-update:semver-minor"] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly, day: monday, time: "07:00", timezone: Asia/Seoul }
