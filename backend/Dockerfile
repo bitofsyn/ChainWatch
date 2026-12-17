@@ -1,4 +1,4 @@
-FROM eclipse-temurin:21-jdk AS build
+FROM eclipse-temurin:25-jdk AS build
 WORKDIR /app
 
 COPY gradlew settings.gradle.kts build.gradle.kts ./
@@ -13,7 +13,7 @@ RUN ./gradlew bootJar --no-daemon -x test
 # 아래에서 만드는 클래스 공유 아카이브(CDS)가 쓸 수 있는 형태가 된다.
 RUN java -Djarmode=tools -jar build/libs/*.jar extract --destination extracted --application-filename app.jar
 
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 WORKDIR /app
 
 # 기반 이미지에 아직 들어가지 않은 OS 보안 패치를 적용한다. 이 층은 캐시되므로,
