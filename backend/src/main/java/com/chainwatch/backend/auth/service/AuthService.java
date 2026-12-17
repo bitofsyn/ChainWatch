@@ -19,6 +19,7 @@ import com.chainwatch.backend.user.service.PasswordChangeService;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,6 +45,8 @@ public class AuthService {
     private final PasswordChangeService passwordChangeService;
     private final DemoLoginProperties demoLoginProperties;
     private final DemoDataService demoDataService;
+    /** 계정이 없을 때 대신 비교하는 해시. 실제 계정과 같은 인코더로 만들어 계산량이 같다. */
+    private final String absentAccountHash;
 
     public AuthService(
             UserAccountRepository userAccountRepository,
@@ -63,15 +66,17 @@ public class AuthService {
         this.auditLogService = auditLogService;
         this.passwordChangeService = passwordChangeService;
         this.demoLoginProperties = demoLoginProperties;
+        this.absentAccountHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
     /** noRollbackFor: 로그인 실패 시에도 LOGIN_FAILURE 감사 기록은 커밋되어야 한다. */
     @Transactional(noRollbackFor = InvalidCredentialsException.class)
     public LoginResponse login(LoginRequest request) {
         Optional<UserAccount> found = userAccountRepository.findLockedByUsername(request.username());
-        if (found.isEmpty()
-                || !found.get().isActive()
-                || !passwordEncoder.matches(request.password(), found.get().getPasswordHash())) {
+        // 계정 상태와 관계없이 비밀번호 비교를 항상 한 번 수행해 모든 실패가 같은 과정을 거치게 한다.
+        boolean passwordMatches = passwordEncoder.matches(
+                request.password(), found.map(UserAccount::getPasswordHash).orElse(absentAccountHash));
+        if (found.isEmpty() || !found.get().isActive() || !passwordMatches) {
             String reason = found.isPresent() && !found.get().isActive()
                     ? "Account is disabled"
                     : "Invalid username or password";
