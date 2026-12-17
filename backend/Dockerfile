@@ -5,7 +5,8 @@ COPY gradlew settings.gradle.kts build.gradle.kts ./
 COPY gradle ./gradle
 RUN ./gradlew dependencies --no-daemon -q || true
 
-COPY src ./src
+# 테스트 코드만 바뀌었을 때 이미지를 다시 빌드하지 않도록 src/main 만 넣는다.
+COPY src/main ./src/main
 RUN ./gradlew bootJar --no-daemon -x test
 
 # 실행 JAR을 app.jar + lib/로 풀어 둔다. JAR 안의 JAR을 읽는 비용이 없어지고,
