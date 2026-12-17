@@ -1,5 +1,8 @@
 name: CD
 
+# 실행 이름의 SHA는 다음 실행이 마지막 배포 커밋을 찾을 때 읽는다(deploy/detect-app-changes.sh). 형식을 바꾸지 않는다.
+run-name: CD ${{ github.event.workflow_run.head_sha || github.sha }}
+
 on:
   workflow_run:
     workflows: [CI]
@@ -15,14 +18,54 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build-images:
-    name: Build ${{ matrix.service }} (${{ matrix.platform }})
+  # workflow_run에는 paths 필터가 없으므로, 마지막으로 배포된 커밋 이후 앱이 바뀌었는지 여기서 판정한다.
+  detect-changes:
+    name: Detect app changes
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push' &&
        github.event.workflow_run.head_branch == 'main' &&
        github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      deploy: ${{ steps.detect.outputs.deploy }}
+    steps:
+      - name: Check out tested revision with history
+        if: github.event_name != 'workflow_dispatch'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Compare with last deployed commit
+        id: detect
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            result="deploy=true"
+          else
+            result=$(deploy/detect-app-changes.sh "$HEAD_SHA") || result="deploy=true"
+          fi
+          echo "$result" | tee -a "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY"
+
+  build-images:
+    name: Build ${{ matrix.service }} (${{ matrix.platform }})
+    needs: detect-changes
+    if: >-
+      needs.detect-changes.outputs.deploy == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
     # 백엔드는 이미지 빌드 중 Gradle 빌드를 수행하므로 QEMU 에뮬레이션 대신
     # 플랫폼별 네이티브 러너에서 빌드하고 digest로 push한 뒤 매니페스트로 합친다.
     runs-on: ${{ matrix.runner }}
@@ -171,7 +214,9 @@ jobs:
   # 프런트엔드: Cloudflare Workers. 저장소 변수 CLOUDFLARE_ACCOUNT_ID가 없으면 건너뛴다.
   deploy-frontend:
     name: Deploy frontend (Cloudflare Workers)
+    needs: detect-changes
     if: >-
+      needs.detect-changes.outputs.deploy == 'true' &&
       vars.CLOUDFLARE_ACCOUNT_ID != '' &&
       (github.event_name == 'workflow_dispatch' ||
        (github.event.workflow_run.conclusion == 'success' &&
@@ -213,7 +258,9 @@ jobs:
   # 백엔드: Render Deploy Hook. 저장소 변수 BACKEND_URL이 없으면 건너뛴다.
   deploy-backend:
     name: Deploy backend (Render)
+    needs: detect-changes
     if: >-
+      needs.detect-changes.outputs.deploy == 'true' &&
       vars.BACKEND_URL != '' &&
       (github.event_name == 'workflow_dispatch' ||
        (github.event.workflow_run.conclusion == 'success' &&
