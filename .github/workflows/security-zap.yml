@@ -65,19 +65,11 @@ jobs:
 
       - name: Scan the API as an administrator
         run: |
-          status=0
-          docker run --rm --network host -v "$PWD/zap:/zap/wrk" -e ZAP_AUTH_HEADER_VALUE="Bearer $TOKEN" "$ZAP_IMAGE" \
-            zap-api-scan.py -t openapi.json -f openapi -O "$API" -T 40 -I -J api.json > zap/api.log 2>&1 || status=$?
-          echo "ZAP 종료 코드: $status"
-          [ -s zap/api.json ]
+          export ZAP_AUTH_HEADER_VALUE="Bearer $TOKEN"
+          .github/security/run-zap.sh api zap-api-scan.py -t openapi.json -f openapi -O "$API" -T 40 -I
 
       - name: Scan the web site
-        run: |
-          status=0
-          docker run --rm --network host -v "$PWD/zap:/zap/wrk" "$ZAP_IMAGE" \
-            zap-baseline.py -t "$SITE" -I -J site.json > zap/site.log 2>&1 || status=$?
-          echo "ZAP 종료 코드: $status"
-          [ -s zap/site.json ]
+        run: .github/security/run-zap.sh site zap-baseline.py -t "$SITE" -I
 
       # 로그인이 중간에 풀리면 401 만 받은 채로 "문제 없음"이 되므로 확인한다.
       - name: Check that the scan stayed logged in
