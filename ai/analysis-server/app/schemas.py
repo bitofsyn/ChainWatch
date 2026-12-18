@@ -25,15 +25,16 @@ class CamelCaseModel(BaseModel):
 
 
 class AnalysisRequest(CamelCaseModel):
+    # 길이 상한: 요청 하나가 프롬프트를 무한정 키워 LLM 비용·메모리를 쓰게 하지 못하도록 한다.
     detection_event_id: int | None = None
-    provider: str | None = None
-    model: str | None = None
-    event_type: str | None = None
-    risk_level: str | None = None
+    provider: str | None = Field(default=None, max_length=50)
+    model: str | None = Field(default=None, max_length=100)
+    event_type: str | None = Field(default=None, max_length=50)
+    risk_level: str | None = Field(default=None, max_length=20)
     risk_score: int | None = None
-    wallet_address: str | None = None
-    tx_hash: str | None = None
-    summary: str = Field(min_length=1)
+    wallet_address: str | None = Field(default=None, max_length=100)
+    tx_hash: str | None = Field(default=None, max_length=100)
+    summary: str = Field(min_length=1, max_length=8000)
 
 
 class EvidenceItem(CamelCaseModel):

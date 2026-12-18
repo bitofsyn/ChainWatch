@@ -40,8 +40,8 @@ public class OperationalSettingsService {
         boolean notificationEnabled = update.notificationEnabled() == null ? before.notificationEnabled() : update.notificationEnabled();
         int minRiskScore = update.minRiskScore() == null ? before.minRiskScore() : update.minRiskScore();
         if (minRiskScore < 0 || minRiskScore > 100) throw new IllegalArgumentException("알림 위험 점수는 0~100이어야 합니다.");
-        String slack = update.slackWebhookUrl() == null ? before.slackWebhookUrl() : validateWebhook(update.slackWebhookUrl(), "Slack");
-        String discord = update.discordWebhookUrl() == null ? before.discordWebhookUrl() : validateWebhook(update.discordWebhookUrl(), "Discord");
+        String slack = update.slackWebhookUrl() == null ? before.slackWebhookUrl() : validateWebhook(update.slackWebhookUrl(), "Slack", SLACK_WEBHOOK_HOSTS);
+        String discord = update.discordWebhookUrl() == null ? before.discordWebhookUrl() : validateWebhook(update.discordWebhookUrl(), "Discord", DISCORD_WEBHOOK_HOSTS);
         if (notificationEnabled && isBlank(slack) && isBlank(discord)) {
             throw new IllegalArgumentException("알림을 활성화하려면 Slack 또는 Discord 웹훅이 필요합니다.");
         }
@@ -54,15 +54,32 @@ public class OperationalSettingsService {
         return snapshot(entity);
     }
 
-    private String validateWebhook(String value, String channel) {
+    /** 서버가 이 주소로 요청을 보내므로 해당 서비스의 호스트만 받는다(내부망 주소로 요청을 보내게 하는 것을 막는다). */
+    private static final java.util.Set<String> SLACK_WEBHOOK_HOSTS = java.util.Set.of("hooks.slack.com");
+    private static final java.util.Set<String> DISCORD_WEBHOOK_HOSTS =
+            java.util.Set.of("discord.com", "discordapp.com", "ptb.discord.com", "canary.discord.com");
+    private static final int MAX_WEBHOOK_LENGTH = 500;
+
+    private String validateWebhook(String value, String channel, java.util.Set<String> allowedHosts) {
         if (isBlank(value)) return null;
+        String trimmed = value.trim();
+        boolean valid;
         try {
-            URI uri = URI.create(value.trim());
-            if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null || uri.getUserInfo() != null) throw new IllegalArgumentException();
-            return uri.toString();
+            URI uri = URI.create(trimmed);
+            valid = trimmed.length() <= MAX_WEBHOOK_LENGTH
+                    && "https".equalsIgnoreCase(uri.getScheme())
+                    && uri.getHost() != null
+                    && uri.getUserInfo() == null
+                    && (uri.getPort() == -1 || uri.getPort() == 443)
+                    && allowedHosts.contains(uri.getHost().toLowerCase(java.util.Locale.ROOT));
         } catch (RuntimeException exception) {
-            throw new IllegalArgumentException(channel + " 웹훅은 유효한 HTTPS URL이어야 합니다.");
+            valid = false;
         }
+        if (!valid) {
+            throw new IllegalArgumentException(channel + " 웹훅은 " + String.join(" 또는 ", new java.util.TreeSet<>(allowedHosts))
+                    + "의 HTTPS URL이어야 합니다.");
+        }
+        return trimmed;
     }
 
     private boolean isBlank(String value) { return value == null || value.isBlank(); }

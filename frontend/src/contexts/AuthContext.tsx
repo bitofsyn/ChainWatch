@@ -7,7 +7,16 @@ import {
   useState,
   type ReactNode
 } from "react";
-import { demoLogin as demoLoginApi, fetchMe, login as loginApi, logoutSession, LOGOUT_EVENT } from "../api";
+import {
+  ApiError,
+  demoLogin as demoLoginApi,
+  fetchMe,
+  isServerWakingError,
+  login as loginApi,
+  logoutSession,
+  LOGOUT_EVENT
+} from "../api";
+import { retryWhileWaking } from "../lib/wake";
 import { clearTokens, getRefreshToken, hasTokens, setTokens } from "../lib/auth";
 import type { DemoRole, User } from "../types";
 
@@ -39,14 +48,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!hasTokens()) {
       return;
     }
-    fetchMe()
+    // 서버가 깨어나는 중이면 기다렸다 다시 확인한다. 세션이 실제로 거절됐을 때(401)만 토큰을 지운다.
+    // 일시적인 503·네트워크 오류로 지우면 새로고침 한 번에 유효한 세션을 잃는다.
+    retryWhileWaking(fetchMe, { isWaking: isServerWakingError })
       .then((me) => {
         if (active) {
           setUser(me);
         }
       })
-      .catch(() => {
-        if (active) {
+      .catch((error: unknown) => {
+        if (active && error instanceof ApiError && error.status === 401) {
           clearTokens();
         }
       })
