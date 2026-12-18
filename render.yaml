@@ -42,6 +42,9 @@ services:
         sync: false
       - key: SPRING_DATASOURCE_DRIVER_CLASS_NAME
         value: org.postgresql.Driver
+      # PostgreSQL에서는 스키마 마이그레이션(Flyway)을 켠다.
+      - key: CHAINWATCH_FLYWAY_ENABLED
+        value: "true"
       - key: CHAINWATCH_JWT_ENABLED
         value: "true"
       - key: CHAINWATCH_DEMO_LOGIN_ENABLED

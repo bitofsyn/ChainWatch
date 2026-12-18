@@ -15,7 +15,9 @@ import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.dao.OptimisticLockingFailureException;
 
 /** 재탐지 누적(수집기)과 상태 변경(분석가)이 같은 이벤트를 동시에 고칠 때 늦은 쪽이 앞선 변경을 덮지 않는다. */
-@DataJpaTest
+// 내장 H2에서 도는 슬라이스 테스트다. 환경 변수로 Flyway·validate를 켠 실행(CI의 PostgreSQL 작업)에서도
+// PostgreSQL 문법의 마이그레이션이 H2에 적용되지 않게 고정한다.
+@DataJpaTest(properties = {"spring.flyway.enabled=false", "spring.jpa.hibernate.ddl-auto=create-drop"})
 class DetectionEventOptimisticLockTest {
 
     @Autowired

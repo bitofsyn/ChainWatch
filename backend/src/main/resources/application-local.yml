@@ -7,6 +7,8 @@ spring:
     driver-class-name: org.postgresql.Driver
     username: chainwatch
     password: chainwatch
+  flyway:
+    enabled: ${CHAINWATCH_FLYWAY_ENABLED:true}
   jpa:
     hibernate:
       ddl-auto: update

@@ -30,6 +30,13 @@ spring:
     driver-class-name: org.h2.Driver
     username: sa
     password:
+  # 스키마 이력 관리(db/migration). 마이그레이션은 PostgreSQL 문법이라 H2 기본 구성에서는 끈다.
+  # 이미 테이블이 있는 DB는 V1(기준 스키마)을 적용된 것으로 보고 V2부터 실행한다.
+  # ddl-auto: update 는 전환 기간 동안 유지한다 — 마이그레이션에 빠진 변경이 있어도 기동은 되게.
+  flyway:
+    enabled: ${CHAINWATCH_FLYWAY_ENABLED:false}
+    baseline-on-migrate: true
+    baseline-version: "1"
   jpa:
     hibernate:
       ddl-auto: update
@@ -105,6 +112,9 @@ chainwatch:
     recent-transactions-key: chainwatch:feed:transactions
     recent-events-key: chainwatch:feed:events
     max-size: 100
+  casework:
+    # true면 분석가는 미배정이거나 자신에게 배정된 이벤트만 상태·담당자를 바꿀 수 있다(관리자는 제한 없음).
+    restrict-analysts-to-own-cases: ${CHAINWATCH_CASEWORK_RESTRICT_ANALYSTS:false}
   notification:
     enabled: false
     min-risk-score: 70

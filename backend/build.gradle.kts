@@ -50,6 +50,9 @@ dependencies {
     runtimeOnly("org.springframework.boot:spring-boot-h2console")
     runtimeOnly("com.h2database:h2")
     runtimeOnly("org.postgresql:postgresql")
+    // 스키마 변경 이력 관리. H2 기본 구성에서는 꺼 두고 PostgreSQL 구성에서만 켠다(spring.flyway.enabled).
+    implementation("org.springframework.boot:spring-boot-starter-flyway")
+    runtimeOnly("org.flywaydb:flyway-database-postgresql")
 
     testImplementation("org.springframework.boot:spring-boot-starter-actuator-test")
     testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")

@@ -109,6 +109,10 @@ jobs:
       # 기본 풀 크기(10)면 PostgreSQL의 max_connections(100)를 넘긴다.
       SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "4"
       SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: "0"
+      # 마이그레이션(db/migration)으로 스키마를 만들고, Hibernate는 엔티티와 맞는지 검증만 한다.
+      # 엔티티를 바꾸고 마이그레이션을 빠뜨리면 여기서 실패한다.
+      CHAINWATCH_FLYWAY_ENABLED: "true"
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

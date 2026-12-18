@@ -11,7 +11,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 
 /** 반복 이체·자금 분산 룰이 쓰는 집계 쿼리의 시간 창 경계와 주소 비교 규칙. */
-@DataJpaTest
+// 내장 H2에서 도는 슬라이스 테스트다. 환경 변수로 Flyway·validate를 켠 실행(CI의 PostgreSQL 작업)에서도
+// PostgreSQL 문법의 마이그레이션이 H2에 적용되지 않게 고정한다.
+@DataJpaTest(properties = {"spring.flyway.enabled=false", "spring.jpa.hibernate.ddl-auto=create-drop"})
 class DetectionWindowCountRepositoryTest {
 
     private static final Instant WINDOW_START = Instant.parse("2026-06-01T12:00:00Z");

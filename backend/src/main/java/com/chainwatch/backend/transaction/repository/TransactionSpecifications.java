@@ -22,10 +22,11 @@ public final class TransactionSpecifications {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             if (wallet != null && !wallet.isBlank()) {
-                String normalized = wallet.toLowerCase();
+                // 주소는 소문자로 저장된다(Addresses.normalize). 컬럼에 lower()를 씌우면 인덱스를 못 쓴다.
+                String normalized = wallet.trim().toLowerCase(java.util.Locale.ROOT);
                 predicates.add(cb.or(
-                        cb.equal(cb.lower(root.get("fromAddress")), normalized),
-                        cb.equal(cb.lower(root.get("toAddress")), normalized)
+                        cb.equal(root.get("fromAddress"), normalized),
+                        cb.equal(root.get("toAddress"), normalized)
                 ));
             }
             if (blockNumber != null) {
