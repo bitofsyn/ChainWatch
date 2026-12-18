@@ -12,7 +12,7 @@ from app.adapters.base import AdapterResult, ModelAdapterError
 from app.adapters.claude_adapter import ClaudeAdapter
 from app.config import Settings
 
-API_KEY = "sk-ant-test-SECRET-0123456789"
+API_KEY = "test-claude-key-SECRET"
 
 
 def _settings(**overrides) -> Settings:
