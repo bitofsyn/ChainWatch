@@ -21,8 +21,10 @@ jobs:
   # workflow_run에는 paths 필터가 없으므로, 마지막으로 배포된 커밋 이후 앱이 바뀌었는지 여기서 판정한다.
   detect-changes:
     name: Detect app changes
+    # 수동 실행은 main에서만 받는다. 뒤의 작업은 모두 이 작업의 결과를 보므로 여기서 막으면
+    # 다른 브랜치의 코드가 이미지(:latest)·Cloudflare·Render로 나가지 않는다.
     if: >-
-      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push' &&
        github.event.workflow_run.head_branch == 'main' &&

@@ -30,6 +30,7 @@ public class LoginRateLimiter {
     static final String AUDIT_ACTION = "LOGIN_RATE_LIMITED";
     /** 여러 방문자가 함께 쓰는 주소는 한 사람의 실패로 모두 막히지 않도록 한도를 이만큼 늘린다. */
     static final int SHARED_ADDRESS_MULTIPLIER = 10;
+    private static final String DEMO_ACTOR = "demo";
 
     private final LoginAttemptStore store;
     private final LoginRateLimitProperties properties;
@@ -72,6 +73,23 @@ public class LoginRateLimiter {
         store.reset(accountIpKey);
         store.decrement(ipKey);
         return result;
+    }
+
+    /**
+     * 둘러보기 세션 발급 횟수 제한. 비밀번호 없이 누구나 부를 수 있고 부를 때마다 세션 행이 생기므로,
+     * 실패가 아니라 발급 자체를 IP별로 센다.
+     */
+    public <T> T guardDemo(ClientAddress client, Supplier<T> login) {
+        String key = "demo-ip:" + network(client.value());
+        int multiplier = client.shared() ? SHARED_ADDRESS_MULTIPLIER : 1;
+        acquire(key, (long) properties.maxDemoSessionsPerIp() * multiplier, "demo_ip", DEMO_ACTOR);
+        try {
+            return login.get();
+        } catch (RuntimeException exception) {
+            // 세션이 발급되지 않았으면 세지 않는다.
+            store.decrement(key);
+            throw exception;
+        }
     }
 
     private void acquire(String key, long limit, String scope, String username) {

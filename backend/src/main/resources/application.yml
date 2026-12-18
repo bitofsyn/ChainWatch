@@ -81,6 +81,8 @@ chainwatch:
       max-failures-per-account-ip: ${CHAINWATCH_LOGIN_MAX_FAILURES_PER_ACCOUNT_IP:5}
       max-failures-per-ip: ${CHAINWATCH_LOGIN_MAX_FAILURES_PER_IP:30}
       window: ${CHAINWATCH_LOGIN_RATE_LIMIT_WINDOW:15m}
+      # 같은 IP에서 window 동안 발급하는 둘러보기 세션 수. 넘으면 429.
+      max-demo-sessions-per-ip: ${CHAINWATCH_LOGIN_MAX_DEMO_SESSIONS_PER_IP:20}
     jwt-secret: ${CHAINWATCH_JWT_SECRET:chainwatch-local-dev-secret-key-change-in-production-0123456789}
     jwt-expiration-minutes: 60
     refresh-expiration-days: ${CHAINWATCH_REFRESH_EXPIRATION_DAYS:14}
