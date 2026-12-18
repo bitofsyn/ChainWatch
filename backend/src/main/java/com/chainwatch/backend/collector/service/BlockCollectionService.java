@@ -8,12 +8,14 @@ import com.chainwatch.backend.collector.dto.BlockDto;
 import com.chainwatch.backend.collector.kafka.RawEventPublisher;
 import com.chainwatch.backend.collector.metrics.CollectorMetrics;
 import com.chainwatch.backend.collector.repository.CollectorStateRepository;
+import com.chainwatch.backend.detection.config.DetectionProperties;
 import com.chainwatch.backend.transaction.domain.Transaction;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
@@ -31,18 +33,36 @@ public class BlockCollectionService {
     private final CollectedBlockProcessor blockProcessor;
     private final RawEventPublisher rawEventPublisher;
     private final CollectorMetrics metrics;
+    /** true면 탐지를 raw-transactions 소비자가 맡는다. 이때 발행 누락은 곧 탐지 누락이다. */
+    private final boolean detectionOverKafka;
 
     /** 폴링·WebSocket·수동 트리거가 겹칠 때 catch-up 루프의 중복 실행을 막는다. */
     private final AtomicBoolean collecting = new AtomicBoolean(false);
 
+    @Autowired
     public BlockCollectionService(
             BlockchainClient blockchainClient,
             CollectorProperties collectorProperties,
             CollectorStateRepository collectorStateRepository,
             CollectedBlockProcessor blockProcessor,
             RawEventPublisher rawEventPublisher,
-            CollectorMetrics metrics
+            CollectorMetrics metrics,
+            DetectionProperties detectionProperties
     ) {
+        this(blockchainClient, collectorProperties, collectorStateRepository, blockProcessor,
+                rawEventPublisher, metrics, detectionProperties.isKafkaMode());
+    }
+
+    BlockCollectionService(
+            BlockchainClient blockchainClient,
+            CollectorProperties collectorProperties,
+            CollectorStateRepository collectorStateRepository,
+            CollectedBlockProcessor blockProcessor,
+            RawEventPublisher rawEventPublisher,
+            CollectorMetrics metrics,
+            boolean detectionOverKafka
+    ) {
+        this.detectionOverKafka = detectionOverKafka;
         this.blockchainClient = blockchainClient;
         this.collectorProperties = collectorProperties;
         this.collectorStateRepository = collectorStateRepository;
@@ -180,11 +200,19 @@ public class BlockCollectionService {
         log.info("[BLOCK_RECEIVED] number={} hash={} transactions={}",
                 block.blockNumber(), block.blockHash(), block.transactionCount());
 
+        if (detectionOverKafka) {
+            // 수집 위치를 올리기 전에 발행을 확정한다. 실패하면 예외로 이 블록이 중단되고 다음 주기에 다시 수집된다.
+            // 저장 뒤에 발행하면 발행만 실패한 블록의 트랜잭션이 탐지 없이 넘어간다.
+            rawEventPublisher.publishBlockOrThrow(block);
+        }
+
         List<Transaction> savedTransactions = blockProcessor.process(block);
         log.info("[TRANSACTION_PARSED] block={} parsed={} saved={}",
                 block.blockNumber(), block.transactionCount(), savedTransactions.size());
 
-        rawEventPublisher.publishBlock(block);
+        if (!detectionOverKafka) {
+            rawEventPublisher.publishBlock(block);
+        }
         metrics.recordBlockCollected(block.transactionCount());
 
         return new CollectorResponse(
