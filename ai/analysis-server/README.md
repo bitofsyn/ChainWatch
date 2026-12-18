@@ -119,5 +119,18 @@ chainwatch:
 
 ```bash
 pip install -r requirements-dev.txt
+ruff check .          # 린트(형식은 바꾸지 않는다)
 pytest
+pytest --cov=app -q   # 커버리지 확인
+```
+
+### 의존성 잠금
+
+직접 의존성은 `requirements.in`(개발용은 `requirements-dev.in`)에만 적는다. `requirements.txt`와
+`requirements-dev.txt`는 pip-compile이 만든 잠금 파일(전이 의존성 포함, 해시 고정)이라 직접 고치지 않는다.
+`.in`을 바꿨거나 버전을 올릴 때는 Python 3.12에서 아래 명령으로 다시 만든다(`pip install pip-tools` 필요,
+전체 버전을 올리려면 두 명령에 `--upgrade` 추가).
+
+```bash
+pip-compile --generate-hashes --allow-unsafe --strip-extras requirements.in && pip-compile --generate-hashes --allow-unsafe --strip-extras requirements-dev.in
 ```

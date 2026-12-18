@@ -147,13 +147,16 @@ services:
     container_name: chainwatch-tunnel
     profiles: ["tunnel-named"]
     restart: always
-    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    # 토큰은 명령줄 인자 대신 환경 변수로 넘긴다(인자는 프로세스 목록과 docker inspect에 그대로 보인다).
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
     depends_on:
       - frontend
 
   # main 푸시 → CD가 GHCR에 새 이미지 게시 → watchtower가 감지해 자동 재배포.
   watchtower:
-    image: containrrr/watchtower:latest
+    image: containrrr/watchtower:1.7.1
     container_name: chainwatch-watchtower
     profiles: ["autoupdate"]
     restart: always

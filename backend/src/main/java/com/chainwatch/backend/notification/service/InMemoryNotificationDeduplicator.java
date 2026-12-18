@@ -44,6 +44,26 @@ public class InMemoryNotificationDeduplicator implements NotificationDeduplicato
         sentAt.put(key, clock.instant());
     }
 
+    @Override
+    public boolean tryClaim(String key) {
+        evictExpired();
+        Instant now = clock.instant();
+        boolean[] claimed = {false};
+        sentAt.compute(key, (ignored, last) -> {
+            if (last != null && last.plus(ttl).isAfter(now)) {
+                return last;
+            }
+            claimed[0] = true;
+            return now;
+        });
+        return claimed[0];
+    }
+
+    @Override
+    public void release(String key) {
+        sentAt.remove(key);
+    }
+
     private void evictExpired() {
         Instant cutoff = clock.instant().minus(ttl);
         sentAt.entrySet().removeIf(entry -> entry.getValue().isBefore(cutoff));

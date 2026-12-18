@@ -1,6 +1,8 @@
 package com.chainwatch.backend.collector.kafka;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -9,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import com.chainwatch.backend.collector.dto.BlockDto;
 import com.chainwatch.backend.collector.dto.TransactionDto;
+import com.chainwatch.backend.collector.exception.CollectorException;
 import com.chainwatch.backend.collector.metrics.CollectorMetrics;
 import com.chainwatch.backend.messaging.config.KafkaTopicProperties;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -75,6 +78,44 @@ class RawEventPublisherTest {
         assertThat(event.valueEth()).isEqualByComparingTo(BigDecimal.ONE);
         assertThat(event.transactionType()).isEqualTo("EIP1559");
         assertThat(event.network()).isEqualTo(NETWORK);
+    }
+
+    @Test
+    void confirmedPublishReturnsWhenEverySendIsAcknowledged() {
+        assertThatCode(() -> publisher.publishBlockOrThrow(block())).doesNotThrowAnyException();
+
+        verify(kafkaTemplate).send(eq("chainwatch.raw-transactions"), eq("0xtxhash"), any());
+    }
+
+    @Test
+    void confirmedPublishFailsWhenOneTransactionIsNotAcknowledged() {
+        when(kafkaTemplate.send(eq("chainwatch.raw-transactions"), anyString(), any()))
+                .thenReturn(CompletableFuture.failedFuture(
+                        new IllegalStateException("broker kafka.internal:9092 unreachable")));
+
+        assertThatThrownBy(() -> publisher.publishBlockOrThrow(block()))
+                .isInstanceOf(CollectorException.class)
+                .hasMessageContaining("block 42")
+                // 수동 수집 API 응답으로 나가는 메시지라 브로커 주소가 섞이면 안 된다.
+                .hasMessageNotContaining("kafka.internal")
+                .hasNoCause();
+    }
+
+    @Test
+    void confirmedPublishFailsWhenSendThrowsSynchronously() {
+        when(kafkaTemplate.send(anyString(), anyString(), any()))
+                .thenThrow(new IllegalStateException("metadata timeout"));
+
+        assertThatThrownBy(() -> publisher.publishBlockOrThrow(block()))
+                .isInstanceOf(CollectorException.class);
+    }
+
+    @Test
+    void bestEffortPublishStillSwallowsFailures() {
+        when(kafkaTemplate.send(anyString(), anyString(), any()))
+                .thenThrow(new IllegalStateException("metadata timeout"));
+
+        assertThatCode(() -> publisher.publishBlock(block())).doesNotThrowAnyException();
     }
 
     private BlockDto block() {

@@ -58,7 +58,7 @@ public final class DetectionEventSpecifications {
                 }
             }
             if (wallet != null && !wallet.isBlank()) {
-                predicates.add(cb.equal(cb.lower(root.get("walletAddress")), wallet.toLowerCase()));
+                predicates.add(cb.equal(root.get("walletAddress"), wallet.trim().toLowerCase(java.util.Locale.ROOT)));
             }
             // 미할당 필터가 우선한다. assignee 컬럼은 nullable이며 빈 문자열도 미할당으로 본다.
             if (unassignedOnly) {

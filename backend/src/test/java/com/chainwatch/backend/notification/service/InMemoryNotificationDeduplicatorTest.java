@@ -59,4 +59,41 @@ class InMemoryNotificationDeduplicatorTest {
 
         assertThat(deduplicator.isDuplicate("event:1")).isFalse();
     }
+
+    @Test
+    void onlyOneOfManyConcurrentClaimsWins() throws Exception {
+        var deduplicator = new InMemoryNotificationDeduplicator(Duration.ofMinutes(30), java.time.Clock.systemUTC());
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(8);
+        try {
+            var start = new java.util.concurrent.CountDownLatch(1);
+            var claims = new java.util.ArrayList<java.util.concurrent.Future<Boolean>>();
+            for (int i = 0; i < 8; i++) {
+                claims.add(pool.submit(() -> {
+                    start.await();
+                    return deduplicator.tryClaim("event:race");
+                }));
+            }
+            start.countDown();
+            int won = 0;
+            for (var claim : claims) {
+                if (claim.get()) {
+                    won++;
+                }
+            }
+            assertThat(won).isEqualTo(1);
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    void releasedClaimCanBeTakenAgain() {
+        var deduplicator = new InMemoryNotificationDeduplicator(Duration.ofMinutes(30), java.time.Clock.systemUTC());
+        assertThat(deduplicator.tryClaim("event:retry")).isTrue();
+        assertThat(deduplicator.tryClaim("event:retry")).isFalse();
+
+        deduplicator.release("event:retry");
+
+        assertThat(deduplicator.tryClaim("event:retry")).isTrue();
+    }
 }

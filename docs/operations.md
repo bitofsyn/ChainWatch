@@ -45,6 +45,8 @@ Grafana(3000)·Prometheus(9090)·Kafka UI(8081)는 `--profile monitoring`을 추
 | `CHAINWATCH_DEMO_LOGIN_ENABLED` | 로그인 화면의 둘러보기(비밀번호 없는 조회자·분석가 데모 세션) 허용 | `false` |
 | `CHAINWATCH_LOGIN_MAX_FAILURES_PER_ACCOUNT_IP` / `CHAINWATCH_LOGIN_MAX_FAILURES_PER_IP` / `CHAINWATCH_LOGIN_RATE_LIMIT_WINDOW` | 로그인 실패 제한: 같은 IP에서 같은 계정으로, 같은 IP 전체에서, 첫 실패부터 이 기간 안에 허용하는 횟수 | `5` / `30` / `15m` |
 | `CHAINWATCH_LOGIN_MAX_DEMO_SESSIONS_PER_IP` | 같은 IP에서 위 기간 안에 발급하는 둘러보기 세션 수. 넘으면 429 | `20` |
+| `CHAINWATCH_CASEWORK_RESTRICT_ANALYSTS` | `true`면 분석가는 미배정이거나 자신에게 배정된 이벤트만 상태·담당자를 바꿀 수 있다. 관리자는 제한 없음 | `false` |
+| `CHAINWATCH_FLYWAY_ENABLED` | 스키마 마이그레이션(Flyway) 사용. PostgreSQL 구성에서 켠다. `local` 프로파일(compose)은 기본 `true` | `false` |
 | `CHAINWATCH_PROXY_SECRET` | 프런트엔드 Worker의 `PROXY_SECRET`과 같은 값. 설정하면 Worker가 전달한 방문자 IP를 로그인 제한과 감사 로그에 사용([배포 가이드](deployment.md#방문자-ip-전달)) | (없음) |
 | `CHAINWATCH_EVENT_TRIAGE_ENABLED` / `CHAINWATCH_EVENT_EXPIRY_ENABLED` | 중간·낮은 위험도 이벤트 자동 정리(아래 분석가 업무 흐름 참고) | `true` |
 | `CHAINWATCH_TRANSACTION_RETENTION_ENABLED` | 오래된 거래 자동 정리. 탐지 이벤트에 연결된 거래는 지우지 않음 | `false` |

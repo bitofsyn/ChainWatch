@@ -1,5 +1,6 @@
 package com.chainwatch.backend.event.domain;
 
+import com.chainwatch.backend.common.Addresses;
 import com.chainwatch.backend.transaction.domain.Transaction;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -14,7 +15,9 @@ import jakarta.persistence.Index;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.Version;
 import java.time.Instant;
+import org.hibernate.annotations.ColumnDefault;
 
 /**
  * (transaction_id, event_type) 유니크 제약은 동시성/재처리/멀티 인스턴스 환경에서
@@ -121,6 +124,16 @@ public class DetectionEvent {
     @Column(name = "last_detected_at")
     private Instant lastDetectedAt;
 
+    /**
+     * 낙관적 잠금 버전. 수집기의 재탐지 누적과 분석가의 상태 변경이 같은 행을 동시에 고치면
+     * 나중에 커밋한 쪽이 앞선 변경을 통째로 덮어쓴다 — 늦은 쪽을 실패시켜 다시 읽게 한다.
+     * DB 기본값 0은 이 컬럼이 없던 기존 행과, 배포 중 옛 인스턴스가 넣는 행을 위한 것이다.
+     */
+    @Version
+    @ColumnDefault("0")
+    @Column(name = "version", nullable = false)
+    private long version;
+
     protected DetectionEvent() {
     }
 
@@ -137,7 +150,7 @@ public class DetectionEvent {
         this.riskLevel = riskLevel;
         this.riskScore = riskScore;
         this.summary = summary;
-        this.walletAddress = walletAddress;
+        this.walletAddress = Addresses.normalize(walletAddress);
         this.detectedAt = detectedAt;
         this.transaction = transaction;
         // 이벤트의 체인은 관측된 트랜잭션에서 파생한다(연결이 없으면 기본 체인).

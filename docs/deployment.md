@@ -274,6 +274,10 @@ flowchart LR
 
 ## 운영 DB 스키마 변경
 
-백엔드는 기본 설정과 홈서버에서 사용하는 `local` 프로필에서 Hibernate `ddl-auto: update`로 기동 시 스키마를 갱신합니다. 데이터가 있는 DB에서는 DDL이 테이블을 잠그거나 기존 제약 조건과 충돌해 기동에 영향을 줄 수 있습니다. 이전 이미지로 되돌려도 기동 중 적용된 DDL은 남습니다. 모델이 바뀐 버전을 배포하기 전에는 DB 백업을 만들고 복원한 사본에서 기동과 롤백을 확인합니다.
+스키마 변경은 `backend/src/main/resources/db/migration`의 Flyway 마이그레이션(`V<번호>__<설명>.sql`)으로 관리합니다. `CHAINWATCH_FLYWAY_ENABLED=true`(홈서버의 `local` 프로필은 기본값)면 기동할 때 아직 적용하지 않은 파일을 순서대로 실행합니다.
 
-후속 과제로 기존 운영 스키마의 기준 버전을 정하고, 버전 관리되는 SQL 마이그레이션을 배포 절차에 추가한 뒤 Hibernate 설정을 `validate`로 전환합니다. [Hibernate ORM 스키마 생성 가이드](https://docs.hibernate.org/orm/6.6/userguide/html_single/Hibernate_User_Guide.html#schema)
+- `V1__baseline.sql`은 Flyway 도입 시점의 전체 스키마입니다. 이미 테이블이 있는 DB는 이 파일을 적용된 것으로 기록하고(`baseline-on-migrate`) V2부터 실행합니다. 빈 DB는 V1부터 실행합니다.
+- 적용된 파일은 고치지 않습니다. 엔티티를 바꿀 때는 같은 변경을 다음 번호의 SQL 파일로 추가합니다. CI의 `Backend tests (PostgreSQL, Redis)` 작업이 마이그레이션으로 만든 스키마와 엔티티가 맞는지(`ddl-auto: validate`) 확인합니다.
+- 전환 기간 동안 운영 설정의 Hibernate `ddl-auto: update`는 그대로 둡니다. 마이그레이션에 빠진 변경이 있어도 기동은 되게 하려는 것이고, 운영에서 한동안 문제없이 돌면 `validate`로 바꿉니다.
+
+데이터가 있는 DB에서는 DDL이 테이블을 잠그거나 기존 제약 조건과 충돌해 기동에 영향을 줄 수 있고, 이전 이미지로 되돌려도 적용된 DDL은 남습니다. 모델이 바뀐 버전을 배포하기 전에는 DB 백업을 만들고 복원한 사본에서 기동과 롤백을 확인합니다.

@@ -7,7 +7,6 @@ import com.chainwatch.backend.messaging.config.KafkaConsumerConfig;
 import com.chainwatch.backend.messaging.config.KafkaTopicConfig;
 import com.chainwatch.backend.messaging.consumer.FeedCacheConsumer;
 import com.chainwatch.backend.messaging.consumer.RawTransactionDltMonitor;
-import com.chainwatch.backend.messaging.service.KafkaConsumerLagProbe;
 import com.chainwatch.backend.notification.consumer.DetectedEventNotificationConsumer;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.NoSuchBeanDefinitionException;
@@ -35,7 +34,6 @@ class KafkaDisabledContextTest {
         assertMissing(RawTransactionDltMonitor.class);
         assertMissing(RawTransactionDetectionConsumer.class);
         assertMissing(DetectedEventNotificationConsumer.class);
-        assertMissing(KafkaConsumerLagProbe.class);
     }
 
     private void assertMissing(Class<?> type) {
