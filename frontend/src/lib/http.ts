@@ -109,8 +109,10 @@ export async function requestJson<T>(
       }
       return response;
     } catch (cause) {
-      // 연결 자체가 실패해도 서버가 잠들었을 수 있다.
-      void wakeServers();
+      // 연결 자체가 실패해도 서버가 잠들었을 수 있다. 호출자가 취소한 요청은 실패가 아니다.
+      if (!init.signal?.aborted) {
+        void wakeServers();
+      }
       throw cause;
     }
   };
@@ -118,6 +120,8 @@ export async function requestJson<T>(
   // 응답이 늦게 와도 어느 세션의 요청이었는지 알 수 있게 시작 시점의 세대를 잡아 둔다.
   const epoch = getSessionEpoch();
   let response = await doFetch();
+  // 취소된 요청의 늦은 401이 토큰 갱신·로그아웃을 일으키지 않게 여기서 끝낸다.
+  init.signal?.throwIfAborted();
 
   // 액세스 토큰 만료로 보이는 401은 리프레시 후 1회만 재시도한다.
   // 인증 엔드포인트 자체(로그인/리프레시)는 재시도 대상에서 제외.

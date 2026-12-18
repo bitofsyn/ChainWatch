@@ -41,16 +41,16 @@ export function fetchHealth() {
   return requestJson<HealthResponse>("/api/health");
 }
 
-export function fetchEvents(filters: EventFilters = {}, size = 20, page = 0) {
-  return requestJson<DetectionEventPage>(`/api/events?${buildEventsQuery(filters, size, page)}`);
+export function fetchEvents(filters: EventFilters = {}, size = 20, page = 0, signal?: AbortSignal) {
+  return requestJson<DetectionEventPage>(`/api/events?${buildEventsQuery(filters, size, page)}`, { signal });
 }
 
 export function fetchEventDetail(id: number) {
   return requestJson<DetectionEventDetail>(`/api/events/${id}`);
 }
 
-export function fetchEventStats() {
-  return requestJson<EventStats>("/api/events/stats");
+export function fetchEventStats(signal?: AbortSignal) {
+  return requestJson<EventStats>("/api/events/stats", { signal });
 }
 
 export function updateEventStatus(id: number, request: EventStatusUpdateRequest) {
@@ -119,12 +119,12 @@ export function updateDetectionThresholds(patch: DetectionPolicyPatch) {
   return patchJson<DetectionRules>("/api/detection/rules/thresholds", patch);
 }
 
-export function fetchRecentEventFeed(limit = 5) {
-  return requestJson<FeedEventItem[]>(`/api/feed/recent-events?limit=${limit}`);
+export function fetchRecentEventFeed(limit = 5, signal?: AbortSignal) {
+  return requestJson<FeedEventItem[]>(`/api/feed/recent-events?limit=${limit}`, { signal });
 }
 
-export function fetchRecentTransactionFeed(limit = 5) {
-  return requestJson<FeedTransactionItem[]>(`/api/feed/recent-transactions?limit=${limit}`);
+export function fetchRecentTransactionFeed(limit = 5, signal?: AbortSignal) {
+  return requestJson<FeedTransactionItem[]>(`/api/feed/recent-transactions?limit=${limit}`, { signal });
 }
 
 export function login(username: string, password: string) {
