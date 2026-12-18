@@ -1,10 +1,9 @@
 """Adapter for OpenAI-compatible local servers (LM Studio, Hermes)."""
 
-import json
-
-import httpx
+from typing import Any
 
 from app.adapters.base import AdapterResult, ModelAdapter, ModelAdapterError
+from app.adapters.http_report import post_for_report
 
 
 class OpenAiCompatibleAdapter(ModelAdapter):
@@ -22,16 +21,12 @@ class OpenAiCompatibleAdapter(ModelAdapter):
         messages.append({"role": "user", "content": prompt})
         payload = {"model": self._model, "messages": messages}
 
-        try:
-            async with httpx.AsyncClient(timeout=self._timeout) as client:
-                response = await client.post(url, json=payload)
-                response.raise_for_status()
-                body = response.json()
-        except httpx.HTTPError as error:
-            raise ModelAdapterError(f"{self.name} request failed: {error}") from error
-        except ValueError as error:
-            raise ModelAdapterError(f"{self.name} returned invalid JSON: {error}") from error
+        report, raw_response = await post_for_report(
+            self.name, url, payload, self._extract_content, timeout=self._timeout
+        )
+        return AdapterResult(report=report, raw_response=raw_response, model=self._model)
 
+    def _extract_content(self, body: Any) -> str:
         try:
             content = body["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError) as error:
@@ -40,8 +35,4 @@ class OpenAiCompatibleAdapter(ModelAdapter):
         if not isinstance(content, str):
             raise ModelAdapterError(f"Unexpected {self.name} content type: {type(content).__name__}")
 
-        report = content.strip()
-        if not report:
-            raise ModelAdapterError(f"{self.name} returned an empty report")
-
-        return AdapterResult(report=report, raw_response=json.dumps(body, ensure_ascii=False), model=self._model)
+        return content
