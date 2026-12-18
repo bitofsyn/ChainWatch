@@ -66,6 +66,16 @@ class NotificationServiceTest {
         public void markSent(String key) {
             sentKeys.add(key);
         }
+
+        @Override
+        public boolean tryClaim(String key) {
+            return sentKeys.add(key);
+        }
+
+        @Override
+        public void release(String key) {
+            sentKeys.remove(key);
+        }
     }
 
     private static NotificationMessage message(long eventId, int riskScore) {
