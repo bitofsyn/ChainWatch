@@ -199,6 +199,10 @@ public class DetectionThresholdSettingsService implements DetectionThresholdsPro
         if (value == null || value.signum() <= 0) {
             throw new IllegalArgumentException(label + "은(는) 0보다 커야 합니다.");
         }
+        // 저장 컬럼은 소수 넷째 자리까지다. 더 작은 값은 0으로 저장돼, 재시작 뒤 0 ETH 거래까지 전부 탐지된다.
+        if (value.stripTrailingZeros().scale() > 4) {
+            throw new IllegalArgumentException(label + "은(는) 소수 넷째 자리까지 입력할 수 있습니다.");
+        }
         // 저장 컬럼(numeric(19,4))을 넘는 값은 DB 저장이 실패하는데 메모리에만 남으면 탐지가 사실상 꺼진다.
         if (value.compareTo(MAX_THRESHOLD_ETH) > 0) {
             throw new IllegalArgumentException(label + "은(는) " + MAX_THRESHOLD_ETH.toPlainString() + " 이하여야 합니다.");
