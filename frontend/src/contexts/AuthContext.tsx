@@ -17,7 +17,7 @@ import {
   LOGOUT_EVENT
 } from "../api";
 import { retryWhileWaking } from "../lib/wake";
-import { clearTokens, getRefreshToken, hasTokens, setTokens } from "../lib/auth";
+import { clearTokens, getRefreshToken, getSessionEpoch, hasTokens, startSession } from "../lib/auth";
 import type { DemoRole, User } from "../types";
 
 interface AuthContextValue {
@@ -48,6 +48,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!hasTokens()) {
       return;
     }
+    const epoch = getSessionEpoch();
     // 서버가 깨어나는 중이면 기다렸다 다시 확인한다. 세션이 실제로 거절됐을 때(401)만 토큰을 지운다.
     // 일시적인 503·네트워크 오류로 지우면 새로고침 한 번에 유효한 세션을 잃는다.
     retryWhileWaking(fetchMe, { isWaking: isServerWakingError })
@@ -57,7 +58,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       })
       .catch((error: unknown) => {
-        if (active && error instanceof ApiError && error.status === 401) {
+        // 확인하는 사이 새로 로그인했다면 그 세션의 토큰은 건드리지 않는다.
+        if (active && error instanceof ApiError && error.status === 401 && getSessionEpoch() === epoch) {
           clearTokens();
         }
       })
@@ -80,14 +82,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (username: string, password: string) => {
     const result = await loginApi(username, password);
-    setTokens(result.accessToken, result.refreshToken);
+    startSession(result.accessToken, result.refreshToken);
     setUser(result.user);
     return result.user;
   }, []);
 
   const demoLogin = useCallback(async (role: DemoRole) => {
     const result = await demoLoginApi(role);
-    setTokens(result.accessToken, result.refreshToken);
+    startSession(result.accessToken, result.refreshToken);
     setUser(result.user);
     return result.user;
   }, []);
