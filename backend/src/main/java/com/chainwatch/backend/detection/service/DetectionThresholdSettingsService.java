@@ -25,6 +25,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * 탐지 threshold·주소 목록의 런타임 관리자. application.yml 값을 기본으로 하되,
@@ -134,10 +136,27 @@ public class DetectionThresholdSettingsService implements DetectionThresholdsPro
         String changes = describeChanges(current, next, currentAddresses, nextAddresses);
         auditLogService.record(AUDIT_ACTION, "DETECTION_RULES", "thresholds", changes);
 
-        snapshot.set(next);
-        addressSnapshot.set(nextAddresses);
-        meta.set(new DetectionThresholdMeta(actor, now));
-        log.info("Detection settings updated by {}: {}", actor, changes);
+        // 메모리 사본은 커밋이 끝난 뒤에 바꾼다. 먼저 바꾸면 커밋이 실패해도 재시작 전까지
+        // DB에 없는 기준으로 탐지가 돌아간다.
+        afterCommit(() -> {
+            snapshot.set(next);
+            addressSnapshot.set(nextAddresses);
+            meta.set(new DetectionThresholdMeta(actor, now));
+            log.info("Detection settings updated by {}: {}", actor, changes);
+        });
+    }
+
+    private static void afterCommit(Runnable action) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            action.run();
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                action.run();
+            }
+        });
     }
 
     /** 공백 제거·소문자 정규화·중복 제거 후 형식을 검증한다. */
