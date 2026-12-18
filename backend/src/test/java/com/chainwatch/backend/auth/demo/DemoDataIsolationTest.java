@@ -55,6 +55,8 @@ class DemoDataIsolationTest {
     @Autowired EventActivityRepository activityRepository;
     @Autowired AiAnalysisReportRepository reportRepository;
     @Autowired AuditLogRepository auditLogRepository;
+    @Autowired com.chainwatch.backend.ops.service.OperationalSettingsService operationalSettings;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     @AfterEach
     void cleanUp() {
@@ -106,6 +108,28 @@ class DemoDataIsolationTest {
         assertThat(inDemo(() -> eventRepository.findById(event.getId()).orElseThrow().getStatus()))
                 .isEqualTo(original);
         assertThat(inDemo(() -> activities(event))).isZero();
+    }
+
+    @Test
+    void webhookUrlsAreNotCopiedIntoTheDemoData() {
+        // 웹훅 주소는 아는 사람이 채널에 글을 쓸 수 있는 비밀이다.
+        operationalSettings.update(new com.chainwatch.backend.ops.service.OperationalSettingsService.Update(
+                null, null, null, "https://hooks.slack.com/services/team/channel/secret-path", null), "test");
+        try {
+            demoDataService.reset();
+
+            assertThat(jdbc.queryForObject(
+                    "SELECT COUNT(*) FROM public.operational_settings WHERE slack_webhook_url IS NOT NULL",
+                    Long.class)).isEqualTo(1L);
+            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM " + DemoDataContext.SCHEMA
+                    + ".operational_settings WHERE slack_webhook_url IS NOT NULL OR discord_webhook_url IS NOT NULL",
+                    Long.class)).isZero();
+            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM " + DemoDataContext.SCHEMA
+                    + ".operational_settings", Long.class)).isEqualTo(1L);
+        } finally {
+            operationalSettings.update(new com.chainwatch.backend.ops.service.OperationalSettingsService.Update(
+                    null, null, null, "", null), "test");
+        }
     }
 
     @Test

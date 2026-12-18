@@ -56,6 +56,28 @@ public class RedisNotificationDeduplicator implements NotificationDeduplicator {
         }
     }
 
+    @Override
+    public boolean tryClaim(String key) {
+        try {
+            return !Boolean.FALSE.equals(
+                    stringRedisTemplate.opsForValue().setIfAbsent(redisKey(key), Instant.now().toString(), ttl));
+        } catch (DataAccessException exception) {
+            // Redis 장애로 알림이 통째로 막히는 것보다 중복 한 번이 낫다.
+            log.warn("notification dedupe claim failed, sending anyway | key={} error={}",
+                    key, exception.getMessage());
+            return true;
+        }
+    }
+
+    @Override
+    public void release(String key) {
+        try {
+            stringRedisTemplate.delete(redisKey(key));
+        } catch (DataAccessException exception) {
+            log.warn("notification dedupe release failed | key={} error={}", key, exception.getMessage());
+        }
+    }
+
     private String redisKey(String key) {
         return KEY_PREFIX + key;
     }

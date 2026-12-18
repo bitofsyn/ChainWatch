@@ -1,5 +1,5 @@
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 
 import duckdb
@@ -8,7 +8,7 @@ import pytest
 
 from app.archive import Archive
 
-DAY1 = int(datetime(2026, 12, 16, 23, 59, tzinfo=timezone.utc).timestamp() * 1000)
+DAY1 = int(datetime(2026, 12, 16, 23, 59, tzinfo=UTC).timestamp() * 1000)
 DAY2 = DAY1 + 120_000
 
 
@@ -50,7 +50,7 @@ def test_preserves_values_exactly(tmp_path):
     row = pq.read_table(tmp_path / "dt=2026-12-16" / "part-0-000000000000007.parquet").to_pylist()[0]
     assert row["value_eth"] == Decimal("1234567.123456789012345678")
     assert row["max_fee_per_gas_wei"] == big_fee
-    assert row["block_time"] == datetime.fromtimestamp(1797464903, timezone.utc).replace(microsecond=123456)
+    assert row["block_time"] == datetime.fromtimestamp(1797464903, UTC).replace(microsecond=123456)
     assert (row["kafka_partition"], row["kafka_offset"]) == (0, 7)
 
 

@@ -116,8 +116,8 @@ export function useOverviewData(range: OpsRange): OverviewData {
     newBuckets: EMPTY_KEYS
   });
   const controllerRef = useRef<AbortController | null>(null);
-  const rangeRef = useRef(range);
-  rangeRef.current = range;
+  /** 타이머가 항상 최신 load(현재 range)를 부르게 한다 */
+  const loadRef = useRef<(reason: LoadReason) => void>(() => {});
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** 직전 성공 응답 스냅샷 (diff 기준) */
   const prevOverviewRef = useRef<OpsOverview | null>(null);
@@ -136,13 +136,12 @@ export function useOverviewData(range: OpsRange): OverviewData {
     controllerRef.current?.abort();
     const controller = new AbortController();
     controllerRef.current = controller;
-    const activeRange = rangeRef.current;
 
     // setTimeout 체인: 이번 조회 시작 기준으로 다음 자동 갱신을 예약한다.
     clearTimer();
     const nextRefreshAt = document.hidden ? null : Date.now() + REFRESH_INTERVAL_MS;
     if (nextRefreshAt != null) {
-      timerRef.current = setTimeout(() => load("auto"), REFRESH_INTERVAL_MS);
+      timerRef.current = setTimeout(() => loadRef.current("auto"), REFRESH_INTERVAL_MS);
     }
 
     setState((previous) => ({
@@ -155,13 +154,13 @@ export function useOverviewData(range: OpsRange): OverviewData {
 
     const [overviewR, pipelineR, statsR, criticalR, highR, eventFeedR, transactionFeedR] =
       await Promise.allSettled([
-        fetchOpsOverview(activeRange, RANGE_BUCKETS[activeRange], controller.signal),
+        fetchOpsOverview(range, RANGE_BUCKETS[range], controller.signal),
         fetchPipelineStatus(controller.signal),
-        fetchEventStats(),
-        fetchEvents({ riskLevel: "CRITICAL" }, QUEUE_FETCH_SIZE),
-        fetchEvents({ riskLevel: "HIGH" }, QUEUE_FETCH_SIZE),
-        fetchRecentEventFeed(FEED_SIZE),
-        fetchRecentTransactionFeed(FEED_SIZE)
+        fetchEventStats(controller.signal),
+        fetchEvents({ riskLevel: "CRITICAL" }, QUEUE_FETCH_SIZE, 0, controller.signal),
+        fetchEvents({ riskLevel: "HIGH" }, QUEUE_FETCH_SIZE, 0, controller.signal),
+        fetchRecentEventFeed(FEED_SIZE, controller.signal),
+        fetchRecentTransactionFeed(FEED_SIZE, controller.signal)
       ]);
 
     // abort된 요청 결과로 화면을 갱신하지 않는다(오류 배너 금지).
@@ -246,10 +245,11 @@ export function useOverviewData(range: OpsRange): OverviewData {
         newBuckets
       }));
     });
-  }, []);
+  }, [range]);
 
   // range 변경 시 즉시 재조회. 탭이 숨겨지면 다음 예약을 취소한다.
   useEffect(() => {
+    loadRef.current = load;
     const isRangeChange = prevOverviewRef.current != null;
     load(isRangeChange ? "range" : "initial");
 
@@ -269,7 +269,7 @@ export function useOverviewData(range: OpsRange): OverviewData {
       document.removeEventListener("visibilitychange", onVisibilityChange);
       controllerRef.current?.abort();
     };
-  }, [load, range]);
+  }, [load]);
 
   const refresh = useCallback(() => {
     load("manual");

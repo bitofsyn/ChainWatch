@@ -41,12 +41,17 @@ public class EventWorkflowService {
     private final DetectionEventRepository detectionEventRepository;
     private final EventActivityRepository activityRepository;
     private final AuditLogService auditLogService;
+    /** true면 분석가는 미배정이거나 자신에게 배정된 이벤트만 바꿀 수 있다. 관리자는 제한받지 않는다. */
+    private final boolean restrictAnalystsToOwnCases;
 
     public EventWorkflowService(
             DetectionEventRepository detectionEventRepository,
             EventActivityRepository activityRepository,
-            AuditLogService auditLogService
+            AuditLogService auditLogService,
+            @org.springframework.beans.factory.annotation.Value(
+                    "${chainwatch.casework.restrict-analysts-to-own-cases:false}") boolean restrictAnalystsToOwnCases
     ) {
+        this.restrictAnalystsToOwnCases = restrictAnalystsToOwnCases;
         this.detectionEventRepository = detectionEventRepository;
         this.activityRepository = activityRepository;
         this.auditLogService = auditLogService;
@@ -118,6 +123,7 @@ public class EventWorkflowService {
         EventStatus previousStatus = event.getStatus();
         String previousAssignee = event.getAssignee();
         String previousNotes = event.getNotes();
+        requireMayChange(event);
 
         event.applyStatusChange(
                 request.status(),
@@ -155,5 +161,32 @@ public class EventWorkflowService {
 
     private static String orUnassigned(String assignee) {
         return assignee == null || assignee.isBlank() ? "미지정" : assignee;
+    }
+
+    /**
+     * 담당자가 있는 이벤트를 다른 분석가가 종결하거나 가져가지 못하게 한다(설정으로 켠 경우).
+     * 인증이 없는 개발 모드와 관리자는 그대로 통과한다.
+     */
+    private void requireMayChange(DetectionEvent event) {
+        if (!restrictAnalystsToOwnCases) {
+            return;
+        }
+        String assignee = event.getAssignee();
+        if (assignee == null || assignee.isBlank()) {
+            return;
+        }
+        var authentication = org.springframework.security.core.context.SecurityContextHolder
+                .getContext().getAuthentication();
+        if (authentication == null
+                || authentication instanceof org.springframework.security.authentication.AnonymousAuthenticationToken) {
+            return;
+        }
+        boolean admin = authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
+        if (!admin && !assignee.equals(authentication.getName())) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.FORBIDDEN,
+                    "다른 담당자에게 배정된 이벤트(#" + event.getId() + ")입니다. 관리자에게 재배정을 요청하세요.");
+        }
     }
 }

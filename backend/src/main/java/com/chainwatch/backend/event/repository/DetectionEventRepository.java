@@ -29,7 +29,7 @@ public interface DetectionEventRepository
     @Query("""
             select case when count(e) > 0 then true else false end
             from DetectionEvent e
-            where e.walletAddress = :walletAddress
+            where e.walletAddress = lower(:walletAddress)
               and e.eventType = :eventType
               and (e.detectedAt > :threshold or e.lastDetectedAt > :threshold)
             """)
@@ -46,7 +46,7 @@ public interface DetectionEventRepository
     @Query("""
             select e
             from DetectionEvent e
-            where e.walletAddress = :walletAddress
+            where e.walletAddress = lower(:walletAddress)
               and e.eventType = :eventType
               and e.riskLevel in :levels
               and (e.status is null or e.status in (
@@ -264,14 +264,14 @@ public interface DetectionEventRepository
     @Query("""
             select count(e), max(e.riskScore), min(e.detectedAt), max(e.detectedAt)
             from DetectionEvent e
-            where lower(e.walletAddress) = lower(:wallet)
+            where e.walletAddress = lower(:wallet)
             """)
     List<Object[]> summarizeWallet(@Param("wallet") String wallet);
 
     @Query("""
             select e.eventType, count(e)
             from DetectionEvent e
-            where lower(e.walletAddress) = lower(:wallet)
+            where e.walletAddress = lower(:wallet)
             group by e.eventType
             """)
     List<Object[]> countGroupByEventTypeForWallet(@Param("wallet") String wallet);
@@ -279,7 +279,7 @@ public interface DetectionEventRepository
     @Query("""
             select e.riskLevel, count(e)
             from DetectionEvent e
-            where lower(e.walletAddress) = lower(:wallet)
+            where e.walletAddress = lower(:wallet)
             group by e.riskLevel
             """)
     List<Object[]> countGroupByRiskLevelForWallet(@Param("wallet") String wallet);

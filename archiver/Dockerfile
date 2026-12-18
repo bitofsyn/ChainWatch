@@ -9,7 +9,8 @@ RUN echo "OS patches: $OS_PATCH_DATE" && apt-get update && apt-get upgrade -y \
 WORKDIR /app
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# requirements.txt 는 pip-compile 이 만든 잠금 파일이다. 해시가 맞지 않는 패키지는 설치하지 않는다.
+RUN pip install --no-cache-dir --require-hashes -r requirements.txt
 
 COPY app ./app
 

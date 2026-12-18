@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 @ConditionalOnProperty(prefix = "spring.kafka", name = "bootstrap-servers")
 public class DetectedEventNotificationConsumer {
 
-    /** Agent 콘솔의 컨슈머 랙 조회에서도 참조하는 그룹 ID. */
+    /** 컨슈머 그룹 ID. 랙을 볼 때 이 이름으로 찾는다. */
     public static final String GROUP_ID = "chainwatch-notifications";
 
     private final NotificationService notificationService;

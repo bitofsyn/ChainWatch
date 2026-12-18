@@ -66,6 +66,68 @@ jobs:
             backend/gradle/wrapper/gradle-wrapper.properties
 
       - name: Run tests
+        run: ./gradlew test jacocoTestReport --no-daemon
+
+  # 기본 테스트는 H2(PostgreSQL 호환 모드)에서 돈다. 운영 DB와 같은 PostgreSQL, 실제 Redis에서도
+  # 같은 테스트를 한 번 더 돌려 방언 차이와 Redis 저장소 경로(H2 실행에서는 건너뜀)를 확인한다.
+  backend-postgres:
+    name: Backend tests (PostgreSQL, Redis)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: chainwatch_test
+          POSTGRES_USER: chainwatch
+          POSTGRES_PASSWORD: chainwatch-ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U chainwatch -d chainwatch_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/chainwatch_test
+      SPRING_DATASOURCE_USERNAME: chainwatch
+      SPRING_DATASOURCE_PASSWORD: chainwatch-ci
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+      # 테스트는 스프링 컨텍스트를 스무 개 넘게 띄우고 각자 연결 풀을 가진다.
+      # 기본 풀 크기(10)면 PostgreSQL의 max_connections(100)를 넘긴다.
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "4"
+      SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: "0"
+      # 마이그레이션(db/migration)으로 스키마를 만들고, Hibernate는 엔티티와 맞는지 검증만 한다.
+      # 엔티티를 바꾸고 마이그레이션을 빠뜨리면 여기서 실패한다.
+      CHAINWATCH_FLYWAY_ENABLED: "true"
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+          cache-dependency-path: |
+            backend/*.gradle.kts
+            backend/gradle/wrapper/gradle-wrapper.properties
+
+      - name: Run tests
         run: ./gradlew test --no-daemon
 
   frontend:
@@ -88,6 +150,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Lint
+        run: npm run lint
 
       - name: Run tests
         run: npm test
@@ -118,8 +183,11 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r requirements-dev.txt
 
+      - name: Lint
+        run: ruff check .
+
       - name: Run tests
-        run: pytest -q
+        run: pytest --cov=app -q
 
   archiver:
     name: Archiver tests
@@ -144,8 +212,11 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r requirements-dev.txt
 
+      - name: Lint
+        run: ruff check .
+
       - name: Run tests
-        run: pytest -q
+        run: pytest --cov=app -q
 
   backup-verify:
     name: Backup restore check tests

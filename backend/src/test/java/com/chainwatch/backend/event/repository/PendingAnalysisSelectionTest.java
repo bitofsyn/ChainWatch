@@ -17,7 +17,9 @@ import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.data.domain.PageRequest;
 
 /** 자동 분석 워커가 고르는 대상과 순서. */
-@DataJpaTest
+// 내장 H2에서 도는 슬라이스 테스트다. 환경 변수로 Flyway·validate를 켠 실행(CI의 PostgreSQL 작업)에서도
+// PostgreSQL 문법의 마이그레이션이 H2에 적용되지 않게 고정한다.
+@DataJpaTest(properties = {"spring.flyway.enabled=false", "spring.jpa.hibernate.ddl-auto=create-drop"})
 class PendingAnalysisSelectionTest {
 
     private static final List<RiskLevel> TARGET_LEVELS = List.of(RiskLevel.CRITICAL, RiskLevel.HIGH);

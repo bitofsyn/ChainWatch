@@ -1,9 +1,12 @@
 package com.chainwatch.backend.collector.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -57,7 +60,7 @@ class BlockCollectionServiceTest {
         service = new BlockCollectionService(
                 blockchainClient, properties, collectorStateRepository,
                 blockProcessor, rawEventPublisher,
-                new CollectorMetrics(new SimpleMeterRegistry()));
+                new CollectorMetrics(new SimpleMeterRegistry()), false);
     }
 
     @Test
@@ -159,6 +162,42 @@ class BlockCollectionServiceTest {
         verify(blockchainClient, never()).fetchBlock(550L);
     }
 
+    private BlockCollectionService kafkaDetectionService() {
+        CollectorProperties properties = new CollectorProperties(
+                ProviderType.RPC, CollectionMode.POLLING, true,
+                15_000, 0, 5, 6, 12, null, null, null, 0);
+        return new BlockCollectionService(
+                blockchainClient, properties, collectorStateRepository,
+                blockProcessor, rawEventPublisher,
+                new CollectorMetrics(new SimpleMeterRegistry()), true);
+    }
+
+    @Test
+    void kafkaDetectionConfirmsPublishBeforeStoringTheBlock() {
+        when(blockchainClient.fetchBlock(42L)).thenReturn(block(42));
+        when(blockProcessor.process(any())).thenReturn(List.of());
+
+        kafkaDetectionService().collectBlock(42L);
+
+        var order = inOrder(rawEventPublisher, blockProcessor);
+        order.verify(rawEventPublisher).publishBlockOrThrow(any(BlockDto.class));
+        order.verify(blockProcessor).process(any(BlockDto.class));
+        verify(rawEventPublisher, never()).publishBlock(any());
+    }
+
+    @Test
+    void kafkaDetectionLeavesTheBlockUncollectedWhenPublishFails() {
+        when(blockchainClient.fetchBlock(42L)).thenReturn(block(42));
+        doThrow(new com.chainwatch.backend.collector.exception.CollectorException("not confirmed"))
+                .when(rawEventPublisher).publishBlockOrThrow(any());
+
+        assertThatThrownBy(() -> kafkaDetectionService().collectBlock(42L))
+                .isInstanceOf(com.chainwatch.backend.collector.exception.CollectorException.class);
+
+        // 저장·상태 전진이 없어야 다음 주기가 같은 블록을 다시 수집한다.
+        verify(blockProcessor, never()).process(any());
+    }
+
     private BlockCollectionService serviceWithMaxLag(long maxLagBlocks) {
         CollectorProperties properties = new CollectorProperties(
                 ProviderType.RPC, CollectionMode.POLLING, true,
@@ -166,7 +205,7 @@ class BlockCollectionServiceTest {
         return new BlockCollectionService(
                 blockchainClient, properties, collectorStateRepository,
                 blockProcessor, rawEventPublisher,
-                new CollectorMetrics(new SimpleMeterRegistry()));
+                new CollectorMetrics(new SimpleMeterRegistry()), false);
     }
 
     @Test

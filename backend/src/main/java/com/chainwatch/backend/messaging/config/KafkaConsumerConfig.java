@@ -16,6 +16,7 @@ import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
+import org.springframework.kafka.support.serializer.ErrorHandlingDeserializer;
 import org.springframework.kafka.support.serializer.JacksonJsonDeserializer;
 import org.springframework.util.backoff.FixedBackOff;
 
@@ -110,7 +111,9 @@ public class KafkaConsumerConfig {
         return new DefaultKafkaConsumerFactory<>(
                 properties,
                 new StringDeserializer(),
-                valueDeserializer
+                // 역직렬화 예외가 poll()에서 터지면 같은 오프셋을 끝없이 다시 읽는다.
+                // 감싸 두면 깨진 메시지 하나가 오류 핸들러로 넘어가 건너뛰어진다.
+                new ErrorHandlingDeserializer<>(valueDeserializer)
         );
     }
 }

@@ -1,5 +1,6 @@
 plugins {
     id("java")
+    id("jacoco")
     id("org.springframework.boot") version "4.2.0"
     id("io.spring.dependency-management") version "1.1.7"
 }
@@ -49,6 +50,9 @@ dependencies {
     runtimeOnly("org.springframework.boot:spring-boot-h2console")
     runtimeOnly("com.h2database:h2")
     runtimeOnly("org.postgresql:postgresql")
+    // 스키마 변경 이력 관리. H2 기본 구성에서는 꺼 두고 PostgreSQL 구성에서만 켠다(spring.flyway.enabled).
+    implementation("org.springframework.boot:spring-boot-starter-flyway")
+    runtimeOnly("org.flywaydb:flyway-database-postgresql")
 
     testImplementation("org.springframework.boot:spring-boot-starter-actuator-test")
     testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")
@@ -57,6 +61,15 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("com.squareup.okhttp3:mockwebserver:4.12.1")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+// 커버리지는 추세를 보려는 것이라 기준 미달로 빌드를 깨지 않는다. 리포트: build/reports/jacoco/test
+tasks.jacocoTestReport {
+    dependsOn(tasks.test)
+    reports {
+        xml.required = true
+        html.required = true
+    }
 }
 
 tasks.withType<Test> {

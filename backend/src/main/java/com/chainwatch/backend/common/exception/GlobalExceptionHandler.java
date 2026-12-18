@@ -118,6 +118,14 @@ public class GlobalExceptionHandler {
                 .body(ApiErrorResponse.of("CONFLICT", exception.getMessage()));
     }
 
+    /** 같은 행을 다른 요청이 먼저 고쳤다(낙관적 잠금). 재시도하면 되는 상황이라 500이 아니라 409로 알린다. */
+    @ExceptionHandler(org.springframework.dao.OptimisticLockingFailureException.class)
+    public ResponseEntity<ApiErrorResponse> handleOptimisticLockingFailure(
+            org.springframework.dao.OptimisticLockingFailureException exception) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiErrorResponse.of("CONFLICT", "다른 변경이 먼저 반영되었습니다. 새로 고친 뒤 다시 시도해 주세요."));
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiErrorResponse> handleValidationException(MethodArgumentNotValidException exception) {
         String message = exception.getBindingResult().getFieldErrors().stream()

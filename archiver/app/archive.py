@@ -8,10 +8,11 @@ import json
 import logging
 import os
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -52,7 +53,7 @@ class Archive:
         self._buffers: dict[int, Buffer] = {}
 
     def add(self, partition: int, offset: int, timestamp_ms: int, payload: bytes | None) -> None:
-        day = datetime.fromtimestamp(timestamp_ms / 1000, timezone.utc).strftime("%Y-%m-%d")
+        day = datetime.fromtimestamp(timestamp_ms / 1000, UTC).strftime("%Y-%m-%d")
         buffer = self._buffers.get(partition)
         if buffer is not None and buffer.day != day:
             self.flush(partition)
@@ -92,7 +93,8 @@ class Archive:
             path = self._output_dir / f"dt={buffer.day}" / f"{name}.parquet"
             table = to_table(buffer.rows)
             _write_atomically(path, lambda f: pq.write_table(table, f, compression="zstd", compression_level=9))
-            log.info("저장: %s rows=%d bytes=%d", path.relative_to(self._output_dir), len(buffer.rows), path.stat().st_size)
+            log.info("저장: %s rows=%d bytes=%d",
+                     path.relative_to(self._output_dir), len(buffer.rows), path.stat().st_size)
         if buffer.rejected:
             lines = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in buffer.rejected)
             _write_atomically(self._output_dir / "_rejected" / f"{name}.jsonl", lambda f: f.write(lines.encode()))

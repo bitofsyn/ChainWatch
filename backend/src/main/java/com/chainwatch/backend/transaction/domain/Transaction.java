@@ -1,5 +1,6 @@
 package com.chainwatch.backend.transaction.domain;
 
+import com.chainwatch.backend.common.Addresses;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -103,13 +104,13 @@ public class Transaction {
             String network
     ) {
         this.txHash = txHash;
-        this.fromAddress = fromAddress;
-        this.toAddress = toAddress;
+        this.fromAddress = Addresses.normalize(fromAddress);
+        this.toAddress = Addresses.normalize(toAddress);
         this.amount = amount;
         this.gasFee = gasFee;
         this.blockNumber = blockNumber;
         this.timestamp = timestamp;
-        this.contractAddress = contractAddress;
+        this.contractAddress = Addresses.normalize(contractAddress);
         this.network = (network == null || network.isBlank()) ? DEFAULT_NETWORK : network;
     }
 
