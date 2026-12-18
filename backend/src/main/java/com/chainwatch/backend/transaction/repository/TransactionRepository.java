@@ -102,16 +102,6 @@ public interface TransactionRepository
             @Param("thresholdTime") Instant thresholdTime
     );
 
-    default Page<Transaction> search(
-            String wallet,
-            Long blockNumber,
-            Instant from,
-            Instant to,
-            Pageable pageable
-    ) {
-        return findAll(TransactionSpecifications.search(wallet, blockNumber, from, to), pageable);
-    }
-
     // ── 지갑 거래 상대 집계(조사 패널) ─────────────
 
     /** 이 지갑이 보낸 상대 주소별 [주소, 건수, 금액 합계, 마지막 거래 시각], 건수 많은 순 */

@@ -168,7 +168,10 @@ public class DemoDataService {
         rules.put("user_accounts", new CopyRule(null, Map.of(
                 "password_hash", UNUSABLE_PASSWORD,
                 "current_password_fingerprint", "NULL")));
-        rules.put("operational_settings", CopyRule.all());
+        // 웹훅 주소는 그 자체가 비밀이다. 둘러보기 사본에는 넣지 않는다(체험 중 알림이 실제 채널로 나가지도 않게).
+        rules.put("operational_settings", new CopyRule(null, Map.of(
+                "slack_webhook_url", "NULL",
+                "discord_webhook_url", "NULL")));
         rules.put("detection_threshold_settings", CopyRule.all());
         rules.put("sanctioned_addresses", CopyRule.all());
         rules.put("collector_state", CopyRule.all());

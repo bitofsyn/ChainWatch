@@ -29,7 +29,7 @@ public class RawTransactionDetectionConsumer {
     private static final Logger log = LoggerFactory.getLogger(RawTransactionDetectionConsumer.class);
     private static final String CONTRACT_CREATION_ADDRESS = "CONTRACT_CREATION";
 
-    /** Agent 콘솔의 컨슈머 랙 조회에서도 참조하는 그룹 ID. */
+    /** 컨슈머 그룹 ID. 랙을 볼 때 이 이름으로 찾는다. */
     public static final String GROUP_ID = "chainwatch-detection";
 
     private final TransactionRepository transactionRepository;

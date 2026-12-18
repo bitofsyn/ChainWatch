@@ -13,6 +13,8 @@ import org.springframework.data.repository.query.Param;
 public interface PasswordResetRequestRepository extends JpaRepository<PasswordResetRequestEntity, Long> {
     long countByLookupFingerprintAndCreatedAtAfter(String fingerprint, Instant after);
     long countByClientIpAndCreatedAtAfter(String clientIp, Instant after);
+    long countByClientIpIsNullAndCreatedAtAfter(Instant after);
+    long countByCreatedAtAfter(Instant after);
     long countByUserIdAndStatus(Long userId, PasswordResetStatus status);
     boolean existsByUserIdAndStatusAndExpiresAtAfter(Long userId, PasswordResetStatus status, Instant now);
     @Modifying
