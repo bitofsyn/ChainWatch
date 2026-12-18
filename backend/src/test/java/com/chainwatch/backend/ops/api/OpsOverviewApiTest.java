@@ -31,7 +31,9 @@ import org.springframework.test.web.servlet.MockMvc;
  * GET /api/ops/overview 계약 검증: 0건/분모 0/UNKNOWN 처리, 시계열·매트릭스 집계,
  * range/bucket allowlist 검증을 실제 H2 저장소 위에서 확인한다.
  */
-@SpringBootTest
+// DLT 카운터가 없을 때의 응답을 검증하므로 Kafka를 명시적으로 끈다. 그대로 두면 같은 JVM에서 먼저 돈
+// 임베디드 Kafka 테스트가 남긴 bootstrap-servers 설정에 따라 카운터가 생겨 결과가 실행 순서에 좌우된다.
+@SpringBootTest(properties = "chainwatch.infra.kafka-enabled=false")
 @AutoConfigureMockMvc
 class OpsOverviewApiTest {
 

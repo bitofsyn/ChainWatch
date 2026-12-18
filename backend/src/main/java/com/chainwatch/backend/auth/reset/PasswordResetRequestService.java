@@ -18,6 +18,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class PasswordResetRequestService {
+    static final int MAX_PER_ACCOUNT_PER_HOUR = 3;
+    static final int MAX_PER_SOURCE_PER_HOUR = 20;
+    static final int MAX_TOTAL_PER_HOUR = 500;
+
     private final PasswordResetRequestRepository requests;
     private final UserAccountRepository users;
     private final PasswordFingerprintService fingerprints;
@@ -35,8 +39,14 @@ public class PasswordResetRequestService {
         String normalized = username.trim().toLowerCase(Locale.ROOT);
         String lookup = fingerprints.fingerprint("password-reset:" + normalized);
         Instant window = Instant.now().minus(1, ChronoUnit.HOURS);
-        if (requests.countByLookupFingerprintAndCreatedAtAfter(lookup, window) >= 3
-                || (clientIp != null && requests.countByClientIpAndCreatedAtAfter(clientIp, window) >= 20)) {
+        // 주소를 알 수 없는 요청은 한 묶음으로 센다. 전체 상한은 주소·아이디를 바꿔 가며 보내는 요청이
+        // 요청·감사 로그 행을 끝없이 쌓지 못하게 하는 마지막 한도다(관리자의 직접 재설정은 영향받지 않는다).
+        long fromSameSource = clientIp != null
+                ? requests.countByClientIpAndCreatedAtAfter(clientIp, window)
+                : requests.countByClientIpIsNullAndCreatedAtAfter(window);
+        if (requests.countByLookupFingerprintAndCreatedAtAfter(lookup, window) >= MAX_PER_ACCOUNT_PER_HOUR
+                || fromSameSource >= MAX_PER_SOURCE_PER_HOUR
+                || requests.countByCreatedAtAfter(window) >= MAX_TOTAL_PER_HOUR) {
             return; // 외부 응답은 항상 동일하게 유지한다.
         }
         UserAccount user = users.findByUsername(username.trim()).filter(UserAccount::isActive).orElse(null);
