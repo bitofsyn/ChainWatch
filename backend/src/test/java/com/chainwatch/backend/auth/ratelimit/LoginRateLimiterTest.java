@@ -35,7 +35,7 @@ class LoginRateLimiterTest {
     private final AuditLogService audit = mock(AuditLogService.class);
     private final SimpleMeterRegistry registry = new SimpleMeterRegistry();
     private final LoginRateLimiter limiter = new LoginRateLimiter(store,
-            new LoginRateLimitProperties(3, 6, Duration.ofMinutes(15), "test:"), audit,
+            new LoginRateLimitProperties(3, 6, Duration.ofMinutes(15), "test:", 2), audit,
             new ChainWatchMetrics(registry));
 
     @Test
@@ -49,6 +49,22 @@ class LoginRateLimiterTest {
         // 막힌 동안의 재시도는 제한 시간을 늘리지 않는다.
         clock.advance(Duration.ofMinutes(10));
         assertThat(limiter.guard("admin", ATTACKER, () -> "ok")).isEqualTo("ok");
+    }
+
+    @Test
+    void limitsDemoSessionsPerIpAndDoesNotCountRefusedOnes() {
+        assertThatThrownBy(() -> limiter.guardDemo(ATTACKER, () -> {
+            throw new InvalidCredentialsException();
+        })).isInstanceOf(InvalidCredentialsException.class);
+        assertThat(limiter.guardDemo(ATTACKER, () -> "ok")).isEqualTo("ok");
+        assertThat(limiter.guardDemo(ATTACKER, () -> "ok")).isEqualTo("ok");
+
+        assertThatThrownBy(() -> limiter.guardDemo(ATTACKER, () -> "ok"))
+                .isInstanceOf(LoginRateLimitedException.class);
+        assertThat(limiter.guardDemo(OWNER, () -> "ok")).isEqualTo("ok");
+
+        clock.advance(Duration.ofMinutes(15));
+        assertThat(limiter.guardDemo(ATTACKER, () -> "ok")).isEqualTo("ok");
     }
 
     @Test

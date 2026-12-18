@@ -114,6 +114,20 @@ class EtherscanBlockchainClientTest {
                 .hasMessageContaining("16");
     }
 
+    @Test
+    void httpErrorDoesNotExposeApiKeyInExceptionChain() {
+        server.enqueue(new MockResponse().setResponseCode(429));
+
+        assertThatThrownBy(() -> client.fetchBlock(16L))
+                .isInstanceOf(RpcClientException.class)
+                .hasMessageContaining("HTTP 429")
+                .satisfies(exception -> {
+                    java.io.StringWriter trace = new java.io.StringWriter();
+                    exception.printStackTrace(new java.io.PrintWriter(trace));
+                    org.assertj.core.api.Assertions.assertThat(trace.toString()).doesNotContain("test-api-key");
+                });
+    }
+
     private void enqueueJson(String body) {
         server.enqueue(new MockResponse()
                 .setHeader("Content-Type", "application/json")

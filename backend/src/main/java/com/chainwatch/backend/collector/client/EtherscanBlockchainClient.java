@@ -12,6 +12,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 import org.web3j.utils.Convert;
 
 /**
@@ -59,7 +60,7 @@ public class EtherscanBlockchainClient implements BlockchainClient {
         } catch (RpcClientException exception) {
             throw exception;
         } catch (RuntimeException exception) {
-            throw new RpcClientException("Failed to fetch latest block number from Etherscan", exception);
+            throw failure("Failed to fetch latest block number from Etherscan", exception);
         }
     }
 
@@ -88,13 +89,28 @@ public class EtherscanBlockchainClient implements BlockchainClient {
         } catch (RpcClientException exception) {
             throw exception;
         } catch (RuntimeException exception) {
-            throw new RpcClientException("Failed to fetch block " + blockNumber + " from Etherscan", exception);
+            throw failure("Failed to fetch block " + blockNumber + " from Etherscan", exception);
         }
     }
 
     @Override
     public String network() {
         return network;
+    }
+
+    /**
+     * API 키를 쿼리 파라미터로 보내므로 WebClient 예외의 메시지에 키가 든 요청 주소가 들어간다.
+     * 원인 예외를 붙이면 로그에 그대로 찍히므로 상태 코드나 예외 종류만 남긴다.
+     */
+    private static RpcClientException failure(String action, RuntimeException exception) {
+        if (exception instanceof WebClientResponseException response) {
+            return new RpcClientException(action + " (HTTP " + response.getStatusCode().value() + ")");
+        }
+        Throwable root = exception;
+        while (root.getCause() != null && root.getCause() != root) {
+            root = root.getCause();
+        }
+        return new RpcClientException(action + " (" + root.getClass().getSimpleName() + ")");
     }
 
     private BlockDto toBlockDto(BlockResult result) {

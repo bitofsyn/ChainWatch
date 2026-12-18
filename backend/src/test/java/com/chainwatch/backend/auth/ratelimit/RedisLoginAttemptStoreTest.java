@@ -20,7 +20,7 @@ class RedisLoginAttemptStoreTest {
 
     private static final Duration WINDOW = Duration.ofMinutes(15);
     private final LoginRateLimitProperties properties =
-            new LoginRateLimitProperties(5, 30, WINDOW, "chainwatch:test:" + UUID.randomUUID() + ":");
+            new LoginRateLimitProperties(5, 30, WINDOW, "chainwatch:test:" + UUID.randomUUID() + ":", 20);
 
     @Test
     void keepsCountingInMemoryWhenRedisIsDown() {

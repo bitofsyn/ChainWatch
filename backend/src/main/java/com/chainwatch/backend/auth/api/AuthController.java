@@ -39,8 +39,9 @@ public class AuthController {
 
     /** 둘러보기: 비밀번호 없이 데모 조회자·분석가 세션을 발급한다. */
     @PostMapping("/demo")
-    public LoginResponse demoLogin(@Valid @RequestBody DemoLoginRequest request) {
-        return authService.demoLogin(request.role());
+    public LoginResponse demoLogin(@Valid @RequestBody DemoLoginRequest request, HttpServletRequest httpRequest) {
+        return loginRateLimiter.guardDemo(
+                clientIpResolver.resolve(httpRequest), () -> authService.demoLogin(request.role()));
     }
 
     @PostMapping("/refresh")
