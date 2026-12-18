@@ -9,9 +9,9 @@ on:
     types: [completed]
   workflow_dispatch:
 
+# 기본은 읽기만. 이미지 게시 권한은 그 작업에만 준다.
 permissions:
   contents: read
-  packages: write
 
 concurrency:
   group: cd-production
@@ -71,6 +71,9 @@ jobs:
     # 홈서버가 x86-64 이므로 linux/amd64 이미지만 게시한다.
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
     strategy:
       fail-fast: false
       matrix:
@@ -88,6 +91,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -168,6 +172,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -188,7 +193,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           # 사이트가 부를 백엔드. SITE_BACKEND_URL(홈서버)이 없으면 Render 주소(BACKEND_URL)를 쓴다.
           BACKEND_URL: ${{ vars.SITE_BACKEND_URL || vars.BACKEND_URL }}
-        run: npx wrangler@4 deploy --var "BACKEND_URL:${BACKEND_URL}"
+        # package-lock.json에 고정된 wrangler를 쓴다(배포 때마다 최신판을 새로 받지 않는다).
+        run: npx --no-install wrangler deploy --var "BACKEND_URL:${BACKEND_URL}"
 
   # 백엔드: Render Deploy Hook. 저장소 변수 BACKEND_URL이 없으면 건너뛴다.
   deploy-backend:
