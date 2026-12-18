@@ -209,4 +209,18 @@ class NotificationServiceTest {
 
         assertThat(deduplicator.sentKeys).isEmpty();
     }
+
+    @Test
+    void failureDescriptionNeverCarriesTheWebhookUrl() {
+        String url = "https://hooks.example.test/services/team/channel/secret-path";
+        var timeout = new org.springframework.web.client.ResourceAccessException(
+                "I/O error on POST request for \"" + url + "\": Read timed out");
+        var rejected = org.springframework.web.client.HttpClientErrorException.create(
+                org.springframework.http.HttpStatus.NOT_FOUND, "Not Found", null,
+                ("no_team " + url).getBytes(java.nio.charset.StandardCharsets.UTF_8), null);
+
+        assertThat(NotificationService.describeFailure(timeout))
+                .doesNotContain("secret-path").contains("Read timed out");
+        assertThat(NotificationService.describeFailure(rejected)).isEqualTo("HTTP 404");
+    }
 }

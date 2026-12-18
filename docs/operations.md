@@ -44,6 +44,7 @@ Grafana(3000)·Prometheus(9090)·Kafka UI(8081)는 `--profile monitoring`을 추
 | `CHAINWATCH_METRICS_SCRAPE_TOKEN` | JWT를 켠 환경에서 Prometheus가 `/actuator/prometheus`를 수집할 때 보내는 Bearer 토큰(`authorization.credentials_file`). 비우면 지표는 `ADMIN`만 볼 수 있다. `/actuator/health`를 뺀 나머지 actuator 경로와 Swagger·API 문서도 `ADMIN` 전용이며, JWT를 끈 로컬 개발에서는 모두 열려 있다 | (없음) |
 | `CHAINWATCH_DEMO_LOGIN_ENABLED` | 로그인 화면의 둘러보기(비밀번호 없는 조회자·분석가 데모 세션) 허용 | `false` |
 | `CHAINWATCH_LOGIN_MAX_FAILURES_PER_ACCOUNT_IP` / `CHAINWATCH_LOGIN_MAX_FAILURES_PER_IP` / `CHAINWATCH_LOGIN_RATE_LIMIT_WINDOW` | 로그인 실패 제한: 같은 IP에서 같은 계정으로, 같은 IP 전체에서, 첫 실패부터 이 기간 안에 허용하는 횟수 | `5` / `30` / `15m` |
+| `CHAINWATCH_LOGIN_MAX_DEMO_SESSIONS_PER_IP` | 같은 IP에서 위 기간 안에 발급하는 둘러보기 세션 수. 넘으면 429 | `20` |
 | `CHAINWATCH_PROXY_SECRET` | 프런트엔드 Worker의 `PROXY_SECRET`과 같은 값. 설정하면 Worker가 전달한 방문자 IP를 로그인 제한과 감사 로그에 사용([배포 가이드](deployment.md#방문자-ip-전달)) | (없음) |
 | `CHAINWATCH_EVENT_TRIAGE_ENABLED` / `CHAINWATCH_EVENT_EXPIRY_ENABLED` | 중간·낮은 위험도 이벤트 자동 정리(아래 분석가 업무 흐름 참고) | `true` |
 | `CHAINWATCH_TRANSACTION_RETENTION_ENABLED` | 오래된 거래 자동 정리. 탐지 이벤트에 연결된 거래는 지우지 않음 | `false` |
