@@ -50,6 +50,8 @@ describe("matchWalletDetail", () => {
     expect(matchWalletDetail("/wallets/0xabc")).toBe("0xabc");
     expect(matchWalletDetail(`/wallets/${encodeURIComponent("0xAB/cd")}`)).toBe("0xAB/cd");
     expect(matchWalletDetail("/wallets")).toBeNull();
+    // 잘못된 퍼센트 인코딩은 예외를 던지지 않는다.
+    expect(matchWalletDetail("/wallets/%")).toBeNull();
   });
 });
 

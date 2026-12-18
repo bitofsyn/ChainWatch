@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class PasswordChangeService {
     private static final int PAGE_SIZE = 10;
+    private static final int MAX_PASSWORD_BYTES = 72;
 
     private final UserAccountRepository users;
     private final PasswordHistoryRepository history;
@@ -45,6 +46,7 @@ public class PasswordChangeService {
     @Transactional
     public UserAccount create(String username, String rawPassword,
             com.chainwatch.backend.user.domain.UserRole role, String displayName) {
+        requireEncodable(rawPassword);
         String fingerprint = fingerprints.fingerprint(rawPassword);
         reserve(fingerprint);
         UserAccount user = new UserAccount(username, encoder.encode(rawPassword), role, displayName);
@@ -58,6 +60,7 @@ public class PasswordChangeService {
     public UserAccount changePassword(Long userId, String rawPassword) {
         UserAccount user = users.findLockedById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("사용자를 찾을 수 없습니다: id=" + userId));
+        requireEncodable(rawPassword);
         String fingerprint = fingerprints.fingerprint(rawPassword);
         Instant now = Instant.now();
         Instant cutoff = now.atZone(ZoneOffset.UTC).minusMonths(3).toInstant();
@@ -120,6 +123,13 @@ public class PasswordChangeService {
         }
         user.setCurrentPasswordFingerprint(fingerprint);
         history.save(new PasswordHistory(userId, user.getPasswordHash(), user.getCreatedAt()));
+    }
+
+    /** BCrypt는 72바이트까지만 받는다. 한글처럼 여러 바이트인 글자는 글자 수 제한(100자)보다 먼저 걸린다. */
+    private static void requireEncodable(String rawPassword) {
+        if (rawPassword.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
+            throw new PasswordPolicyException("비밀번호가 너무 깁니다. 영문 기준 72자, 한글 기준 24자까지 쓸 수 있습니다.");
+        }
     }
 
     private void reserve(String fingerprint) {
