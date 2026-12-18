@@ -48,7 +48,7 @@ public class NotificationService {
             return;
         }
         String dedupKey = message.dedupKey();
-        if (deduplicator.isDuplicate(dedupKey)) {
+        if (!deduplicator.tryClaim(dedupKey)) {
             log.debug("notification suppressed as duplicate | key={}", dedupKey);
             return;
         }
@@ -77,8 +77,8 @@ public class NotificationService {
             }
         }
 
-        if (anySent) {
-            deduplicator.markSent(dedupKey);
+        if (!anySent) {
+            deduplicator.release(dedupKey);
         }
     }
 
