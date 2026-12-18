@@ -1,10 +1,13 @@
 package com.chainwatch.backend.event.service;
 
+import com.chainwatch.backend.auth.demo.DemoDataContext;
 import com.chainwatch.backend.event.api.EventStatsResponse;
 import com.chainwatch.backend.event.repository.DetectionEventRepository;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -17,7 +20,8 @@ public class EventStatsService {
 
     private final DetectionEventRepository repository;
     private final long cacheTtlNanos;
-    private volatile CachedStats cached;
+    /** 운영 데이터와 둘러보기(체험) 데이터의 통계가 섞이지 않도록 스키마별로 따로 둔다. */
+    private final Map<String, CachedStats> cached = new ConcurrentHashMap<>();
 
     public EventStatsService(
             DetectionEventRepository repository,
@@ -29,15 +33,21 @@ public class EventStatsService {
 
     public EventStatsResponse getStats() {
         long nowNanos = System.nanoTime();
-        CachedStats current = cached;
+        String scope = cacheScope();
+        CachedStats current = cached.get(scope);
         if (current != null && nowNanos < current.expiresAtNanos()) {
             return current.response();
         }
-        return refresh(nowNanos);
+        return refresh(scope, nowNanos);
     }
 
-    private synchronized EventStatsResponse refresh(long nowNanos) {
-        CachedStats current = cached;
+    private static String cacheScope() {
+        String schema = DemoDataContext.currentSchema();
+        return schema == null ? "" : schema;
+    }
+
+    private synchronized EventStatsResponse refresh(String scope, long nowNanos) {
+        CachedStats current = cached.get(scope);
         if (current != null && nowNanos < current.expiresAtNanos()) {
             return current.response();
         }
@@ -61,7 +71,7 @@ public class EventStatsService {
 
         EventStatsResponse response = new EventStatsResponse(
                 total, last24h, riskLevelCounts, eventTypeCounts, statusCounts, topWallets);
-        cached = new CachedStats(response, nowNanos + cacheTtlNanos);
+        cached.put(scope, new CachedStats(response, nowNanos + cacheTtlNanos));
         return response;
     }
 
