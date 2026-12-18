@@ -67,5 +67,7 @@ group by dt order by dt;
 
 ```bash
 python -m pip install -r requirements-dev.txt
+ruff check .          # 린트(형식은 바꾸지 않는다)
 pytest -q
+pytest --cov=app -q   # 커버리지 확인
 ```

@@ -119,5 +119,7 @@ chainwatch:
 
 ```bash
 pip install -r requirements-dev.txt
+ruff check .          # 린트(형식은 바꾸지 않는다)
 pytest
+pytest --cov=app -q   # 커버리지 확인
 ```
