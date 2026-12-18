@@ -61,6 +61,9 @@ public class SanctionedAddressService implements SanctionedAddressChecker {
         this.auditLogService = auditLogService;
     }
 
+    /** 활성 주소가 이 수 이상일 때만 급감 방어를 적용한다(목록이 작을 때의 정상 변동은 막지 않는다). */
+    private static final int SHRINK_GUARD_MIN_ACTIVE = 20;
+
     @PostConstruct
     void load() {
         Set<String> active = repository.findAllByActiveTrue().stream()
@@ -108,6 +111,15 @@ public class SanctionedAddressService implements SanctionedAddressChecker {
 
         Map<String, SanctionedAddress> existing = repository.findAll().stream()
                 .collect(Collectors.toMap(SanctionedAddress::getAddress, Function.identity()));
+        long activeBefore = existing.values().stream().filter(SanctionedAddress::isActive).count();
+        long wouldDelist = existing.values().stream()
+                .filter(current -> current.isActive() && !fetched.contains(current.getAddress()))
+                .count();
+        if (activeBefore >= SHRINK_GUARD_MIN_ACTIVE && wouldDelist * 2 > activeBefore) {
+            // 잘렸거나 변조된 파일 하나로 제재 주소 대부분이 해제되면 CRITICAL 탐지가 조용히 꺼진다.
+            throw new SanctionsSyncException("제재 주소 리스트가 기존 " + activeBefore + "건 중 " + wouldDelist
+                    + "건을 해제하려 해 동기화를 중단합니다. 소스를 확인하세요 (source=" + properties.sourceUrl() + ")");
+        }
         Instant now = Instant.now();
         int added = 0;
         int delisted = 0;

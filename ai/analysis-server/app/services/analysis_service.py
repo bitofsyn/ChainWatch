@@ -18,6 +18,7 @@ class AnalysisFailedError(Exception):
     def __init__(self, attempted_providers: list[str], last_error: Exception | None):
         self.attempted_providers = attempted_providers
         self.last_error = last_error
+        self.attempted_providers = attempted_providers
         super().__init__(
             f"All providers failed: {attempted_providers} (last error: {last_error})"
         )
@@ -27,7 +28,6 @@ class AnalysisService:
     def __init__(self, settings: Settings, adapters: dict[str, ModelAdapter]):
         self._settings = settings
         self._adapters = adapters
-        self._last_errors: dict[str, Exception] = {}
 
     def available_providers(self) -> list[str]:
         return list(self._adapters.keys())
@@ -49,7 +49,8 @@ class AnalysisService:
 
         for provider_name in order:
             adapter = self._adapters[provider_name]
-            result = await self._generate_with_retry(adapter, prompt)
+            # 오류는 요청마다 따로 받는다. 서비스에 공유 상태로 두면 동시 요청끼리 서로의 오류를 보고한다.
+            result, error = await self._generate_with_retry(adapter, prompt)
             if result is not None:
                 response = self._to_response(request, provider_name, result)
                 logger.info(
@@ -57,7 +58,7 @@ class AnalysisService:
                     request.detection_event_id, provider_name, result.model, response.structured,
                 )
                 return response
-            last_error = self._last_errors.get(provider_name)
+            last_error = error
 
         raise AnalysisFailedError(order, last_error)
 
@@ -97,17 +98,20 @@ class AnalysisService:
             escalation_level=parsed.escalation_level,
         )
 
-    async def _generate_with_retry(self, adapter: ModelAdapter, prompt: str):
+    async def _generate_with_retry(
+        self, adapter: ModelAdapter, prompt: str
+    ) -> tuple[AdapterResult | None, Exception | None]:
         max_attempts = max(1, self._settings.retry_max_attempts)
+        last_error: Exception | None = None
         for attempt in range(1, max_attempts + 1):
             try:
-                return await adapter.generate(prompt, system=SYSTEM_PROMPT)
+                return await adapter.generate(prompt, system=SYSTEM_PROMPT), None
             except ModelAdapterError as error:
-                self._last_errors[adapter.name] = error
+                last_error = error
                 logger.warning(
                     "analysis attempt failed | provider=%s attempt=%d/%d error=%s",
                     adapter.name, attempt, max_attempts, error,
                 )
                 if attempt < max_attempts:
                     await asyncio.sleep(self._settings.retry_backoff_seconds * attempt)
-        return None
+        return None, last_error

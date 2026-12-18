@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class TransactionController {
 
     private static final int MAX_PAGE_SIZE = 100;
+    private static final int MAX_PAGE = 10_000;
 
     private final TransactionRepository transactionRepository;
     private final ChainFinalityService chainFinalityService;
@@ -43,6 +44,9 @@ public class TransactionController {
             @RequestParam(defaultValue = "20") int size
     ) {
         int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
+        if (page < 0 || page > MAX_PAGE) {
+            throw new IllegalArgumentException("page must be between 0 and " + MAX_PAGE);
+        }
         Pageable pageable = PageRequest.of(page, safeSize, Sort.by(Sort.Direction.DESC, "timestamp"));
         // head는 요청당 한 번만 조회하고 페이지 요소들의 confirmations 계산에 재사용한다.
         Long chainHead = chainFinalityService.lastKnownChainHead().orElse(null);

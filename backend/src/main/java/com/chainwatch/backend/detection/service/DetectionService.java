@@ -26,6 +26,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * 중복 저장 방지는 2중으로 동작한다.
@@ -131,13 +133,30 @@ public class DetectionService {
         DetectionEvent event = detectionEventRepository.save(toDetectionEvent(command));
         metrics.recordDetectionEvent(event.getEventType().name(), event.getRiskLevel().name());
         DetectedEventMessage message = DetectedEventMessage.from(event);
-        kafkaProducer.publishDetectedEvent(
-                message,
-                event.getTransaction() != null ? event.getTransaction().getTxHash() : String.valueOf(event.getId())
-        );
+        String key = event.getTransaction() != null
+                ? event.getTransaction().getTxHash()
+                : String.valueOf(event.getId());
+        afterCommit(() -> kafkaProducer.publishDetectedEvent(message, key));
         if (eventPublisher != null) {
             eventPublisher.publishEvent(new DetectionEventCreated(message));
         }
+    }
+
+    /**
+     * 이벤트 저장이 커밋된 뒤에 실행한다. 블록 처리가 롤백되면 저장되지 않은 이벤트로 알림·피드가
+     * 나가고, 재시도 때는 새 ID로 한 번 더 나간다. 트랜잭션 밖에서 불리면 바로 실행한다.
+     */
+    private static void afterCommit(Runnable action) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            action.run();
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                action.run();
+            }
+        });
     }
 
     /**

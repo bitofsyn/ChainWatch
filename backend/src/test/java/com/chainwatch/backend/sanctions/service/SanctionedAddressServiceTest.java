@@ -97,4 +97,21 @@ class SanctionedAddressServiceTest {
         assertThat(service.isSanctioned(ADDRESS_A)).isTrue();
         assertThat(repository.countByActiveTrue()).isEqualTo(1);
     }
+
+    @Test
+    void syncRefusesToDelistMostOfAnEstablishedList() {
+        String full = java.util.stream.IntStream.range(0, 30)
+                .mapToObj(index -> "0x%040x".formatted(index + 1))
+                .collect(java.util.stream.Collectors.joining("\n"));
+        when(listClient.fetchRaw()).thenReturn(full);
+        service.syncNow();
+
+        // 잘린 파일: 30건 중 1건만 남았다. 대부분을 해제하는 대신 중단하고 기존 목록을 유지한다.
+        when(listClient.fetchRaw()).thenReturn("0x%040x".formatted(1));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.syncNow())
+                .isInstanceOf(com.chainwatch.backend.sanctions.exception.SanctionsSyncException.class);
+
+        assertThat(repository.countByActiveTrue()).isEqualTo(30);
+        assertThat(service.isSanctioned("0x%040x".formatted(30))).isTrue();
+    }
 }

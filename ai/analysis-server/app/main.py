@@ -16,6 +16,8 @@ logging.basicConfig(
     format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
 )
 
+logger = logging.getLogger(__name__)
+
 ANALYZE_PATH = "/api/v1/analyze"
 PROVIDERS_PATH = "/api/v1/providers"
 HEALTH_PATH = "/health"
@@ -27,7 +29,19 @@ ERROR_CODE_ANALYSIS_FAILED = "ANALYSIS_FAILED"
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
-    app = FastAPI(title=settings.app_name)
+    # 토큰을 설정했다면 공개 주소로 배포한 것이므로 API 문서를 열어 두지 않는다.
+    public_deployment = bool(settings.api_token)
+    app = FastAPI(
+        title=settings.app_name,
+        docs_url=None if public_deployment else "/docs",
+        redoc_url=None if public_deployment else "/redoc",
+        openapi_url=None if public_deployment else "/openapi.json",
+    )
+    if not public_deployment:
+        logger.warning(
+            "CHAINWATCH_AI_API_TOKEN is not set: anyone who can reach this server can run analyses. "
+            "Keep it on an internal network or set the token."
+        )
 
     async def require_token(
         token: str | None = Header(default=None, alias=TOKEN_HEADER),
@@ -41,7 +55,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.exception_handler(AnalysisFailedError)
     async def handle_analysis_failed(_: Request, error: AnalysisFailedError) -> JSONResponse:
-        body = ErrorResponse(code=ERROR_CODE_ANALYSIS_FAILED, message=str(error))
+        # 프로바이더 오류 원문에는 내부 주소나 업스트림 응답이 섞일 수 있어 로그에만 남긴다.
+        logger.warning("analysis failed | %s", error)
+        providers = ", ".join(error.attempted_providers) or "none configured"
+        body = ErrorResponse(
+            code=ERROR_CODE_ANALYSIS_FAILED,
+            message=f"All providers failed: {providers}. See the AI server log for details.",
+        )
         return JSONResponse(status_code=502, content=body.model_dump(by_alias=True))
 
     @app.get(HEALTH_PATH)

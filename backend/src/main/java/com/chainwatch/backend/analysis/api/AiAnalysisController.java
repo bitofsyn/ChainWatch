@@ -24,7 +24,7 @@ public class AiAnalysisController {
 
     @PostMapping
     public AiAnalysisReportResponse analyze(@PathVariable Long eventId) {
-        return AiAnalysisReportResponse.from(aiAnalysisService.analyzeEvent(eventId));
+        return AiAnalysisReportResponse.from(aiAnalysisService.analyzeOnRequest(eventId));
     }
 
     /**
@@ -38,7 +38,7 @@ public class AiAnalysisController {
             // 둘러보기 예시 분석은 즉시 만들어지므로 별도 스레드로 넘기지 않는다.
             return AiAnalysisReportResponse.from(aiAnalysisService.analyzeEvent(eventId));
         }
-        AiAnalysisReportResponse pending = AiAnalysisReportResponse.from(aiAnalysisService.markPending(eventId));
+        AiAnalysisReportResponse pending = AiAnalysisReportResponse.from(aiAnalysisService.requestAnalysis(eventId));
         asyncAiAnalysisRunner.run(eventId);
         return pending;
     }

@@ -35,6 +35,16 @@ class PasswordPolicyTest {
     @Autowired JdbcTemplate jdbc;
 
     @Test
+    void rejectsPasswordLongerThanTheEncoderAcceptsInBytes() {
+        long id = users.create(new UserCreateRequest("long-password-user", UserRole.ANALYST,
+                null, "initial-password-123")).user().id();
+        // 한글 25자는 100자 제한 안이지만 UTF-8로 75바이트라 BCrypt가 받지 않는다.
+        assertThatThrownBy(() -> changes.changePassword(id, "가".repeat(25)))
+                .isInstanceOf(PasswordPolicyException.class);
+        changes.changePassword(id, "가".repeat(24));
+    }
+
+    @Test
     void rejectsRecentlyUsedPasswordAfterMoreThanTenChanges() {
         long id = users.create(new UserCreateRequest("history-policy-user", UserRole.ANALYST,
                 null, "initial-password-123")).user().id();
