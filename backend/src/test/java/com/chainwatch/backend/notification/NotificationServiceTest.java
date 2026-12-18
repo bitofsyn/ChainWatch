@@ -212,7 +212,7 @@ class NotificationServiceTest {
 
     @Test
     void failureDescriptionNeverCarriesTheWebhookUrl() {
-        String url = "https://hooks.slack.com/services/T000/B000/secret-path";
+        String url = "https://hooks.example.test/services/team/channel/secret-path";
         var timeout = new org.springframework.web.client.ResourceAccessException(
                 "I/O error on POST request for \"" + url + "\": Read timed out");
         var rejected = org.springframework.web.client.HttpClientErrorException.create(
