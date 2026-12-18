@@ -1,5 +1,6 @@
 package com.chainwatch.backend.event.domain;
 
+import com.chainwatch.backend.common.Addresses;
 import com.chainwatch.backend.transaction.domain.Transaction;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -149,7 +150,7 @@ public class DetectionEvent {
         this.riskLevel = riskLevel;
         this.riskScore = riskScore;
         this.summary = summary;
-        this.walletAddress = walletAddress;
+        this.walletAddress = Addresses.normalize(walletAddress);
         this.detectedAt = detectedAt;
         this.transaction = transaction;
         // 이벤트의 체인은 관측된 트랜잭션에서 파생한다(연결이 없으면 기본 체인).

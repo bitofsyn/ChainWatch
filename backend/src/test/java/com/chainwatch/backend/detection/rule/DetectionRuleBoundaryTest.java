@@ -163,7 +163,7 @@ class DetectionRuleBoundaryTest {
 
         DetectionCommand command = rule.evaluate(transaction("0xuser", "0xEXCHANGE", "80")).orElseThrow();
 
-        assertThat(command.walletAddress()).isEqualTo("0xEXCHANGE");
+        assertThat(command.walletAddress()).isEqualTo("0xexchange");
         assertThat(command.evidence()).containsEntry("direction", "INBOUND");
     }
 
@@ -366,12 +366,12 @@ class DetectionRuleBoundaryTest {
     }
 
     @Test
-    void watchlistMatchesCaseInsensitivelyAndKeepsOriginalSpelling() {
+    void watchlistMatchesCaseInsensitivelyAndStoresLowercase() {
         WatchlistActivityDetectionRule rule = new WatchlistActivityDetectionRule(addressLists);
 
         DetectionCommand command = rule.evaluate(transaction("0xWatched", "0xother", "1")).orElseThrow();
 
-        assertThat(command.walletAddress()).isEqualTo("0xWatched");
+        assertThat(command.walletAddress()).isEqualTo("0xwatched");
         assertThat(command.evidence()).containsEntry("matchedDirection", "FROM");
     }
 

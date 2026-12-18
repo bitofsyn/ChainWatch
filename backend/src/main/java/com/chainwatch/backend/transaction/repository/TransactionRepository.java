@@ -76,7 +76,7 @@ public interface TransactionRepository
     @Query("""
             select count(t)
             from Transaction t
-            where lower(t.fromAddress) = lower(:fromAddress)
+            where t.fromAddress = lower(:fromAddress)
               and t.timestamp >= :thresholdTime
             """)
     long countRecentTransfersFromAddress(
@@ -90,9 +90,9 @@ public interface TransactionRepository
      * 컨트랙트 생성 등 수신자 미상 트랜잭션은 집계에서 제외한다.
      */
     @Query("""
-            select count(distinct lower(t.toAddress))
+            select count(distinct t.toAddress)
             from Transaction t
-            where lower(t.fromAddress) = lower(:fromAddress)
+            where t.fromAddress = lower(:fromAddress)
               and t.timestamp >= :thresholdTime
               and t.toAddress is not null
               and t.toAddress <> 'CONTRACT_CREATION'
