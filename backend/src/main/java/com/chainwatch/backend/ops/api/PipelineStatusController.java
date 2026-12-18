@@ -2,6 +2,7 @@ package com.chainwatch.backend.ops.api;
 
 import com.chainwatch.backend.ops.config.InfraProperties;
 import com.chainwatch.backend.analysis.config.AiAnalysisProperties;
+import com.chainwatch.backend.auth.demo.DemoDataContext;
 import com.chainwatch.backend.collector.config.CollectorProperties;
 import com.chainwatch.backend.collector.service.BlockCollectionService;
 import com.chainwatch.backend.detection.config.DetectionProperties;
@@ -30,6 +31,9 @@ import org.springframework.web.reactive.function.client.WebClient;
 public class PipelineStatusController {
 
     private static final Duration PROBE_TIMEOUT = Duration.ofSeconds(3);
+    private static final Duration CACHE_TTL = Duration.ofSeconds(10);
+
+    private final java.util.Map<String, CachedStatus> cached = new java.util.concurrent.ConcurrentHashMap<>();
 
     private final DetectionEventRepository detectionEventRepository;
     private final StringRedisTemplate stringRedisTemplate;
@@ -72,8 +76,35 @@ public class PipelineStatusController {
         this.infraProperties = infraProperties;
     }
 
+    /**
+     * 점검은 Kafka 관리 연결·AI 서버 호출·전체 건수 조회를 매번 새로 한다. 조회자(둘러보기 포함)도 부를 수
+     * 있으므로 결과를 잠깐 재사용해 반복 호출이 외부 연결을 계속 만들지 못하게 한다.
+     * 운영과 둘러보기 데이터의 건수가 섞이지 않도록 스키마별로 따로 둔다.
+     */
     @GetMapping
     public PipelineStatusResponse getPipelineStatus() {
+        String schema = DemoDataContext.currentSchema();
+        String scope = schema == null ? "" : schema;
+        long nowNanos = System.nanoTime();
+        CachedStatus current = cached.get(scope);
+        if (current != null && nowNanos < current.expiresAtNanos()) {
+            return current.response();
+        }
+        synchronized (this) {
+            current = cached.get(scope);
+            if (current != null && System.nanoTime() < current.expiresAtNanos()) {
+                return current.response();
+            }
+            PipelineStatusResponse response = probe();
+            cached.put(scope, new CachedStatus(response, System.nanoTime() + CACHE_TTL.toNanos()));
+            return response;
+        }
+    }
+
+    private record CachedStatus(PipelineStatusResponse response, long expiresAtNanos) {
+    }
+
+    private PipelineStatusResponse probe() {
         List<ComponentStatus> components = new ArrayList<>();
         components.add(checkDatabase());
         components.add(checkRedis());
@@ -141,7 +172,7 @@ public class PipelineStatusController {
             return ComponentStatus.up("aiServer", "분석 서버 헬스 체크 정상 (" + aiProviderLabel() + ")");
         } catch (RuntimeException exception) {
             // 무료 호스팅의 AI 서버는 요청이 없으면 잠든다. 이 점검 요청이 서버를 깨우므로 잠시 뒤에는 정상으로 바뀐다.
-            return ComponentStatus.down("aiServer", "분석 서버 응답 없음: " + aiAnalysisProperties.baseUrl()
+            return ComponentStatus.down("aiServer", "분석 서버 응답 없음"
                     + ". 잠들어 있던 서버라면 1분쯤 뒤 다시 점검하면 정상으로 바뀝니다");
         }
     }

@@ -136,3 +136,27 @@ def test_analyze_accepts_matching_token_and_health_stays_open():
     )
     assert ok.status_code == 200
     assert client.get("/health").status_code == 200
+
+
+def test_analyze_rejects_oversized_summary():
+    client = make_client()
+    response = client.post("/api/v1/analyze", json={**ANALYZE_BODY, "summary": "가" * 8001})
+    assert response.status_code == 422
+
+
+def test_failure_response_does_not_echo_upstream_error_text():
+    adapters = {"primary": StubAdapter("primary", fail_times=99)}
+    client = make_client(fallback_chain="primary", adapters=adapters)
+    response = client.post("/api/v1/analyze", json={**ANALYZE_BODY, "provider": "primary"})
+
+    assert response.status_code == 502
+    message = response.json()["message"]
+    assert "primary" in message
+    assert "simulated failure" not in message
+
+
+def test_api_docs_are_hidden_when_token_is_configured():
+    assert make_client().get("/openapi.json").status_code == 200
+    protected = make_client(api_token="secret-token")
+    assert protected.get("/openapi.json").status_code == 404
+    assert protected.get("/docs").status_code == 404

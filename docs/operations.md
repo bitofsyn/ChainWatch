@@ -50,7 +50,7 @@ Grafana(3000)·Prometheus(9090)·Kafka UI(8081)는 `--profile monitoring`을 추
 | `CHAINWATCH_TRANSACTION_RETENTION_ENABLED` | 오래된 거래 자동 정리. 탐지 이벤트에 연결된 거래는 지우지 않음 | `false` |
 | `CHAINWATCH_TRANSACTION_RETENTION_MAX_AGE_DAYS` / `CHAINWATCH_TRANSACTION_RETENTION_MAX_ROWS` | 정리 기준: 수집한 지 이 일수가 지난 거래, 또는 최근 이 건수 밖으로 밀려난 거래(`0`이면 그 기준은 쓰지 않음) | `7` / `0` |
 
-최초 계정은 사용자 테이블이 비어 있을 때 한 번만 만들어집니다. 자동 수집, 웹훅 알림, 최소 알림 위험 점수는 **운영 설정 → 수집·알림**에서 재시작 없이 변경할 수 있고 변경 내역은 감사 로그에 남습니다.
+최초 계정은 사용자 테이블이 비어 있을 때 한 번만 만들어집니다. 자동 수집, 웹훅 알림, 최소 알림 위험 점수는 **운영 설정 → 수집·알림**에서 재시작 없이 변경할 수 있고 변경 내역은 감사 로그에 남습니다. 화면에서 입력하는 웹훅은 Slack(`hooks.slack.com`)과 Discord(`discord.com`) 주소만 받습니다.
 
 ### 로그인 시도 제한
 

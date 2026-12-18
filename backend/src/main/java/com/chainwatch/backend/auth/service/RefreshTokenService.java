@@ -1,6 +1,7 @@
 package com.chainwatch.backend.auth.service;
 
 import com.chainwatch.backend.audit.service.AuditLogService;
+import com.chainwatch.backend.auth.demo.DemoAccountRunner;
 import com.chainwatch.backend.auth.domain.RefreshToken;
 import com.chainwatch.backend.auth.exception.InvalidRefreshTokenException;
 import com.chainwatch.backend.auth.repository.RefreshTokenRepository;
@@ -67,7 +68,7 @@ public class RefreshTokenService {
      */
     @Transactional(noRollbackFor = InvalidRefreshTokenException.class)
     public RotationResult rotate(String rawToken) {
-        RefreshToken current = refreshTokenRepository.findByTokenHash(hash(rawToken))
+        RefreshToken current = refreshTokenRepository.findLockedByTokenHash(hash(rawToken))
                 .orElseThrow(InvalidRefreshTokenException::new);
 
         if (current.isReused()) {
@@ -76,6 +77,11 @@ public class RefreshTokenService {
             Long userId = user.getId();
             String username = user.getUsername();
             String authority = user.getRole().authority();
+            // 훔친 토큰으로 이미 받아 간 액세스 토큰도 함께 끊는다. 둘러보기 계정은 여러 방문자가
+            // 함께 쓰므로 한 사람이 다른 방문자의 세션을 끊지 못하게 그대로 둔다.
+            if (!DemoAccountRunner.isDemoAccount(username)) {
+                user.invalidateAccessTokens();
+            }
             int revokedCount = refreshTokenRepository.revokeAllByUserId(userId);
             auditLogService.record(username, authority, "REFRESH_TOKEN_REUSE", "AUTH", username,
                     "Rotated refresh token was presented again; revoked " + revokedCount + " active sessions");

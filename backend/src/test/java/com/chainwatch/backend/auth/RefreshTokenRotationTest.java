@@ -34,6 +34,12 @@ class RefreshTokenRotationTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @Autowired
+    private com.chainwatch.backend.user.repository.UserAccountRepository userAccountRepository;
+
+    @Autowired
+    private org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
+
     @Test
     void refreshRotatesTokenAndNewPairWorks() throws Exception {
         JsonNode login = login();
@@ -56,7 +62,7 @@ class RefreshTokenRotationTest {
 
     @Test
     void reusingRotatedTokenRevokesAllSessions() throws Exception {
-        JsonNode login = login();
+        JsonNode login = loginAsFreshUser();
         String firstRefresh = login.get("refreshToken").asText();
 
         MvcResult refreshResult = mockMvc.perform(post("/api/auth/refresh")
@@ -83,6 +89,55 @@ class RefreshTokenRotationTest {
     }
 
     @Test
+    void reusingRotatedTokenAlsoCutsAccessTokensAlreadyIssued() throws Exception {
+        JsonNode login = loginAsFreshUser();
+        String firstRefresh = login.get("refreshToken").asText();
+        String refreshBody = "{\"refreshToken\":\"" + firstRefresh + "\"}";
+
+        MvcResult refreshResult = mockMvc.perform(post("/api/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON).content(refreshBody))
+                .andExpect(status().isOk())
+                .andReturn();
+        String accessToken = objectMapper.readTree(refreshResult.getResponse().getContentAsString())
+                .get("accessToken").asText();
+
+        mockMvc.perform(post("/api/auth/refresh").contentType(MediaType.APPLICATION_JSON).content(refreshBody))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/api/events").header("Authorization", "Bearer " + accessToken))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void sameTokenPresentedConcurrentlyRotatesOnlyOnce() throws Exception {
+        String refreshBody = "{\"refreshToken\":\"" + loginAsFreshUser().get("refreshToken").asText() + "\"}";
+        int attempts = 6;
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(attempts);
+        java.util.concurrent.CountDownLatch start = new java.util.concurrent.CountDownLatch(1);
+        try {
+            java.util.List<java.util.concurrent.Future<Integer>> results = new java.util.ArrayList<>();
+            for (int i = 0; i < attempts; i++) {
+                results.add(pool.submit(() -> {
+                    start.await();
+                    return mockMvc.perform(post("/api/auth/refresh")
+                                    .contentType(MediaType.APPLICATION_JSON).content(refreshBody))
+                            .andReturn().getResponse().getStatus();
+                }));
+            }
+            start.countDown();
+            int succeeded = 0;
+            for (java.util.concurrent.Future<Integer> result : results) {
+                if (result.get(30, java.util.concurrent.TimeUnit.SECONDS) == 200) {
+                    succeeded++;
+                }
+            }
+            org.assertj.core.api.Assertions.assertThat(succeeded).isEqualTo(1);
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
     void unknownRefreshTokenReturns401() throws Exception {
         mockMvc.perform(post("/api/auth/refresh")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -95,6 +150,23 @@ class RefreshTokenRotationTest {
         MvcResult result = mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"admin\",\"password\":\"chainwatch\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        return objectMapper.readTree(result.getResponse().getContentAsString());
+    }
+
+    /**
+     * 재사용 감지는 계정의 액세스 토큰을 모두 끊는다. 테스트 DB는 다른 테스트와 함께 쓰므로
+     * admin 대신 이 테스트만 쓰는 계정으로 확인한다.
+     */
+    private JsonNode loginAsFreshUser() throws Exception {
+        String username = "rotation-" + java.util.UUID.randomUUID().toString().substring(0, 8);
+        userAccountRepository.save(new com.chainwatch.backend.user.domain.UserAccount(
+                username, passwordEncoder.encode("rotation-password"),
+                com.chainwatch.backend.user.domain.UserRole.ANALYST, "rotation test"));
+        MvcResult result = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"" + username + "\",\"password\":\"rotation-password\"}"))
                 .andExpect(status().isOk())
                 .andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString());

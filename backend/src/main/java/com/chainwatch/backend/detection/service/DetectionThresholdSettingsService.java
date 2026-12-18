@@ -164,6 +164,8 @@ public class DetectionThresholdSettingsService implements DetectionThresholdsPro
         return value.length() <= 60 ? value : value.substring(0, 60) + "…";
     }
 
+    private static final BigDecimal MAX_THRESHOLD_ETH = new BigDecimal("1000000000");
+
     private static void validate(DetectionThresholds next) {
         requirePositive(next.largeTransferThresholdEth(), "대규모 이체 임계값(ETH)");
         requirePositive(next.exchangeFlowThresholdEth(), "자사 지갑 입출금 임계값(ETH)");
@@ -177,6 +179,10 @@ public class DetectionThresholdSettingsService implements DetectionThresholdsPro
     private static void requirePositive(BigDecimal value, String label) {
         if (value == null || value.signum() <= 0) {
             throw new IllegalArgumentException(label + "은(는) 0보다 커야 합니다.");
+        }
+        // 저장 컬럼(numeric(19,4))을 넘는 값은 DB 저장이 실패하는데 메모리에만 남으면 탐지가 사실상 꺼진다.
+        if (value.compareTo(MAX_THRESHOLD_ETH) > 0) {
+            throw new IllegalArgumentException(label + "은(는) " + MAX_THRESHOLD_ETH.toPlainString() + " 이하여야 합니다.");
         }
     }
 

@@ -16,6 +16,13 @@ updates:
       frontend: { patterns: ["*"], update-types: [minor, patch] }
     ignore:
       - { dependency-name: "*", update-types: ["version-update:semver-major"] }
+  - package-ecosystem: pip
+    directories: [/ai/analysis-server, /archiver]
+    schedule: { interval: weekly, day: monday, time: "07:00", timezone: Asia/Seoul }
+    groups:
+      python: { patterns: ["*"], update-types: [minor, patch] }
+    ignore:
+      - { dependency-name: "*", update-types: ["version-update:semver-major"] }
   - package-ecosystem: docker
     directories: [/backend, /frontend, /ai/analysis-server, /archiver]
     schedule: { interval: weekly, day: monday, time: "07:00", timezone: Asia/Seoul }

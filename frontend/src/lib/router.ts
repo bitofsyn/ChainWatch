@@ -118,7 +118,16 @@ export function matchTransactionDetail(route: string): number | null {
 
 export function matchWalletDetail(route: string): string | null {
   const match = route.match(/^\/wallets\/([^/]+)$/);
-  return match ? decodeURIComponent(match[1]) : null;
+  return match ? safeDecode(match[1]) : null;
+}
+
+/** 잘못된 퍼센트 인코딩(#/wallets/% 등)은 예외 대신 null로 돌려 화면이 통째로 죽지 않게 한다. */
+function safeDecode(value: string): string | null {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return null;
+  }
 }
 
 export type AdminSection =
@@ -144,7 +153,7 @@ export function loginNextPath(route: string): string {
   if (!match) {
     return "/";
   }
-  const next = match[1] ? decodeURIComponent(match[1]) : "/";
+  const next = match[1] ? (safeDecode(match[1]) ?? "/") : "/";
   // 외부 URL 주입 방지: 해시 라우트 내부 경로만 허용
   return next.startsWith("/") ? next : "/";
 }

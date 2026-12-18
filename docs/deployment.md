@@ -133,7 +133,7 @@ Render의 무료 Postgres는 만든 지 30일이 지나면 만료되어 접속�
 
 ## 임시 공개: Cloudflare Quick Tunnel
 
-로컬에서 실행 중인 Web UI를 Cloudflare 계정이나 도메인 없이 공개합니다. 공개 전 백엔드에 `CHAINWATCH_JWT_ENABLED=true`와 JWT 비밀키, 관리자 비밀번호를 설정하고 둘러보기는 기본값 `false`로 유지합니다.
+로컬에서 실행 중인 Web UI를 Cloudflare 계정이나 도메인 없이 공개합니다. 공개 전 백엔드에 `CHAINWATCH_JWT_ENABLED=true`와 JWT 비밀키, 비밀번호 페퍼(`CHAINWATCH_PASSWORD_PEPPER`, 계정을 만들기 전에), 관리자 비밀번호를 설정하고 둘러보기는 기본값 `false`로 유지합니다.
 
 ```bash
 cloudflared tunnel --url http://127.0.0.1:8088 --no-autoupdate
