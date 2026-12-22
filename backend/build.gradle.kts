@@ -44,7 +44,7 @@ dependencies {
         implementation("org.bouncycastle:bcprov-jdk18on:1.87")
         implementation("org.xerial.snappy:snappy-java:1.1.10.12")
         implementation("at.yawk.lz4:lz4-java:1.16.0")
-        implementation("io.vertx:vertx-core:4.5.37")
+        implementation("io.vertx:vertx-core:4.5.38")
     }
 
     runtimeOnly("org.springframework.boot:spring-boot-h2console")
