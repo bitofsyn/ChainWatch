@@ -8,6 +8,10 @@ plugins {
 group = "com.chainwatch"
 version = "0.0.1-SNAPSHOT"
 
+// Spring Boot 4.2.0의 기본 Tomcat 11.0.27은 CVE-2026-118028의 영향권이다.
+// BOM 속성을 올려 embed 모듈 전체를 Apache의 수정 버전으로 맞춘다.
+extra["tomcat.version"] = "11.0.29"
+
 java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(21)
