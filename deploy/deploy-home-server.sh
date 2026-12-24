@@ -47,6 +47,10 @@ if [ "$(image_of backend)" = "$REGISTRY/chainwatch-backend:$SHA" ] \
   exit 0
 fi
 
+# 교체하면 사라지는 정보이므로 미리 남긴다: 배포와 무관하게 재시작된 적이 있는지, 메모리 부족으로 죽었는지.
+docker inspect chainwatch-backend \
+  --format '교체 전 backend: 시작 {{.State.StartedAt}}, 재시작 {{.RestartCount}}회, OOM {{.State.OOMKilled}}' 2>/dev/null || true
+
 for s in "${SERVICES[@]}"; do docker pull -q "$REGISTRY/chainwatch-$s:$SHA" >/dev/null; done
 
 BACKUP="$COMPOSE_FILE.before-${SHA:0:7}"
@@ -61,6 +65,11 @@ compose up -d --no-build "${SERVICES[@]}"
 
 if wait_healthy; then
   echo "배포 완료: ${SHA:0:7}"
+  # 스키마 마이그레이션이 어디까지 적용됐는지 남긴다(버전·설명·성공 여부뿐이라 공개 로그에 남겨도 된다). 실패해도 배포는 성공이다.
+  echo "적용된 마이그레이션:"
+  docker exec chainwatch-postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc \
+    "select version, description, success from flyway_schema_history order by installed_rank"' 2>/dev/null \
+    | sed 's/^/  /' || echo "  확인하지 못했습니다"
 else
   echo "헬스 체크 실패, 이전 compose.yml 로 되돌립니다 (원인은 홈서버에서 docker logs chainwatch-backend 로 확인)"
   cp -p "$COMPOSE_FILE" "$COMPOSE_FILE.failed-${SHA:0:7}"
