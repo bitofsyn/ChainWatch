@@ -5,68 +5,35 @@
 
 > 가상자산 거래소의 이상거래 모니터링 담당자를 위한 이더리움 관제 도구
 
-ChainWatch는 이더리움에서 자사 입출금 지갑·제재 주소·관심 주소가 얽힌 위험 거래를 놓치지 않고, 탐지 근거를 바탕으로 검토한 뒤 처리 결과를 기록으로 남기도록 돕습니다. 판정은 재현 가능한 규칙이 하고, AI(LLM)는 검토를 돕는 요약만 씁니다.
+이더리움 블록을 실시간으로 수집해 위험 거래를 규칙으로 탐지하고, 분석가가 근거를 확인해 처리 결과를 기록으로 남기는 서비스입니다. 기획부터 설계, 개발, 배포, 운영까지 직접 진행한 개인 프로젝트입니다.
 
-## 누가, 언제, 어떻게 쓰나
+- **체험**: [https://chainwatch.devfolio-2026.workers.dev](https://chainwatch.devfolio-2026.workers.dev) → 로그인 화면의 **둘러보기**를 누르면 계정 없이 조회자·분석가 화면을 볼 수 있습니다.
+- 둘러보기에서 바꾼 내용은 체험용 사본에만 남고 실제 데이터에는 반영되지 않습니다.
 
-| | |
+## 어떤 문제를 푸는가
+
+거래소에는 하루 100만 건이 넘는 거래가 지나가고, 담당자는 그중 위험한 거래를 놓치지 않아야 하며 나중에 "왜 걸렸고 누가 어떻게 처리했는지"를 설명할 수 있어야 합니다. 그래서 다음 원칙으로 만들었습니다.
+
+- **판정은 규칙이 합니다.** 제재 주소 연루, 100 ETH 이상 이체, 자금 쪼개기, 반복 이체, 자사 지갑·관심 주소 활동을 재현 가능한 규칙으로 탐지하고 근거를 함께 저장합니다.
+- **AI는 요약만 합니다.** LLM은 분석가의 검토를 돕는 보고서만 쓰고 판정에는 관여하지 않습니다.
+- **처리 과정이 기록으로 남습니다.** 접수 → 조사중 → 해결·오탐 종결의 모든 변경과 관리자 작업을 이력과 감사 로그로 남깁니다.
+
+| 역할 | 실제 사용자 | 하는 일 |
+|---|---|---|
+| 조회자 | 준법감시인·감사 | 탐지 현황, 탐지 근거, 처리 이력 열람 |
+| 분석가 | 이상거래 모니터링 담당자 | 작업 큐에서 이벤트를 맡아 조사·종결, 예외 주소 제안 |
+| 관리자 | 리스크팀 리드 | 탐지 기준, 예외 승인, 알림, 계정, 감사 로그 관리 |
+
+## 기술 스택
+
+| 영역 | 기술 |
 |---|---|
-| **누가** | 거래소 리스크·AML(자금세탁방지) 팀. 분석가는 매일 이벤트를 처리하고, 팀 리드(관리자)는 탐지 기준과 예외를 승인하며, 준법감시인·감사(조회자)는 현황과 근거를 열람합니다 |
-| **언제** | 새 블록(약 12초)마다 자동으로 탐지합니다. 분석가는 근무 중 작업 큐를 열거나, 위험 점수 70점 이상 알림(Slack·Discord)을 받으면 바로 확인합니다 |
-| **무엇을** | 제재 주소 연루, 자사 지갑의 대량 입출금, 100 ETH 이상 이체, 여러 주소로 자금 쪼개기, 짧은 시간 반복 이체, 관심 주소 활동 |
-| **어떻게** | 위험도·대기 시간 순 작업 큐에서 이벤트를 맡고, 탐지 근거·거래·지갑의 거래 상대를 확인한 뒤(AI 요약은 참고) 해결·오탐 사유를 남겨 종결합니다. 오탐이 잦은 지갑은 예외로 제안하고, 팀 리드가 승인하면 다음부터 탐지에서 빠집니다 |
-| **왜** | 하루 100만 건이 넘는 거래를 사람이 모두 볼 수 없고, 나중에 왜 걸렸는지와 누가 어떻게 처리했는지를 설명할 수 있어야 하기 때문입니다. 그래서 AI가 판정하지 않고 규칙이 근거를 남깁니다 |
-
-**사용 장면**: 오전 9시, 분석가가 출근해 작업 큐를 엽니다. 밤사이 쌓인 고위험 이벤트 가운데 제재 주소와 얽힌 건이 맨 위에 있습니다. 탐지 근거와 지갑의 거래 상대를 확인하고 AI 요약을 참고해 조사중으로 바꾼 뒤 메모를 남깁니다. 정상 영업 패턴인데 계속 걸리는 고객 지갑은 예외로 제안하고, 팀 리드가 오후에 승인합니다.
-
-## 배포 및 로그인
-
-웹 사이트는 Cloudflare Workers에 배포되어 있고, API 요청은 Docker Compose로 운영하는 홈서버 백엔드로 전달합니다. Render에는 예비 백엔드를 함께 배포합니다. 배포별 설정과 점검 방법은 [배포 가이드](docs/deployment.md)를 참고하세요.
-
-- **Web UI**: [https://chainwatch.devfolio-2026.workers.dev](https://chainwatch.devfolio-2026.workers.dev)
-- **백엔드 상태**: [https://chainwatch-api.devpathlab.com/api/health](https://chainwatch-api.devpathlab.com/api/health)
-- **예비 백엔드(Render) 상태**: [https://chainwatch-backend.onrender.com/api/health](https://chainwatch-backend.onrender.com/api/health)
-
-발급받은 계정으로 로그인합니다. 비밀번호 없는 **둘러보기**(`CHAINWATCH_DEMO_LOGIN_ENABLED=true`)로 조회자·분석가 화면을 체험할 수 있습니다. 둘러보기 세션은 운영 데이터가 아니라 매일 오전 4시에 새로 만드는 체험용 사본(`demo` 스키마)만 읽고 쓰므로, 분석가로 바꾼 상태·코멘트·AI 분석 요청은 실제 데이터와 관리자 화면에 남지 않습니다. 체험 중 AI 분석은 외부 모델 대신 예시 분석을 돌려줍니다. 비밀번호를 잊었다면 로그인 화면에서 초기화를 요청하고 관리자에게 본인 확인을 요청하세요. [계정 복구 절차](docs/operations.md#비밀번호-초기화-요청-처리)
-
-- **데모 가정**: Kraken의 공개 지갑 2개를 자사 입출금 지갑으로, THORChain 라우터를 관심 주소로 등록했고, OFAC 제재 주소 목록은 매일 동기화합니다.
-- **예비 백엔드(Render 무료 인스턴스)**: 요청이 없으면 서버가 잠들고 그동안은 수집하지 않습니다. 다시 깨어나면 최신 블록부터 이어서 수집하며, 첫 응답에 1분가량 걸릴 수 있습니다. 수집이 100블록(약 20분) 넘게 밀리면 밀린 구간을 건너뛰고 최신 블록부터 수집합니다. 무료 DB 용량에 맞춰 수집한 거래는 7일(최대 30만 건)까지만 보관하고, 탐지 이벤트에 연결된 거래는 계속 남깁니다. 고위험 이벤트는 Gemini가 3분에 1건씩 자동으로 분석합니다.
-
-## 주요 기능
-
-- RPC·Etherscan 기반 블록·거래 수집
-- 대규모 이체, 반복 이체, 자금 분산, 자사 입출금 지갑·관심 주소·제재 주소 탐지
-- 위험도, 탐지 근거, 처리 이력을 포함한 분석가 작업 큐
-- 예외 주소 제안·승인과 런타임 탐지 정책 관리
-- JWT 역할 제어, 감사 로그, Slack·Discord 알림
-- LLM 분석 보고서와 Prometheus·Grafana 모니터링
-
-## 화면
-
-| 역할 | 실제 사용자 | 첫 화면 | 하는 일 |
-|---|---|---|---|
-| 조회자 | 준법감시인·감사 | 대시보드 | 탐지 현황, 이상 거래와 탐지 근거, 처리 이력, 적용 중인 규칙 조회 |
-| 분석가 | 이상거래 모니터링 담당자 | 작업 큐 | 이벤트를 맡아 접수 → 조사중 → 해결·오탐 종결로 처리, 예외 주소 제안 |
-| 관리자 | 리스크팀 리드 | 운영 설정 | 탐지 기준과 자사 지갑·관심 주소, 예외 승인, 블록 수집, 알림, 사용자 계정, 감사 로그 관리 |
-
-![로그인 화면](docs/images/login.png)
-
-### 분석가
-
-| 작업 큐 | 이벤트 상세 |
-|---|---|
-| <img src="docs/images/work-queue.png" alt="분석가 작업 큐 화면"> | <img src="docs/images/event-detail.png" alt="이벤트 상세 화면"> |
-| 담당·미할당 이벤트를 위험 점수와 대기 시간 순으로 정렬합니다. | 탐지 근거, 거래 증거, AI 요약, 처리 이력을 함께 보여줍니다. |
-
-![이상 거래 목록](docs/images/events.png)
-
-### 관리자
-
-![운영 설정 개요](docs/images/admin.png)
-
-### 대시보드
-
-![운영 대시보드](docs/images/dashboard.png)
+| Backend | Java 21, Spring Boot 4.2, Spring Security, Spring Data JPA, Flyway, Web3j |
+| Frontend | React 18, TypeScript, Vite, Vitest |
+| AI Server | Python, FastAPI, Pydantic |
+| Data | PostgreSQL 16, Redis, Apache Kafka |
+| Monitoring | Spring Actuator, Micrometer, Prometheus, Grafana |
+| Infra · CI/CD | Docker Compose, Nginx, Cloudflare Workers·Tunnel, Render, GitHub Actions |
 
 ## 시스템 구조
 
@@ -89,56 +56,64 @@ flowchart LR
     K --> M[Prometheus / Grafana]
 ```
 
-Kafka 없이도 단독 실행할 수 있습니다. 상세 구조는 [시스템 구조 문서](docs/architecture.md)를 참고하세요.
+수집과 탐지를 Kafka로 분리해, 탐지가 밀려도 수집이 멈추지 않습니다. 처리 흐름과 탐지 규칙의 판단 근거는 [시스템 구조 문서](docs/architecture.md)에 정리했습니다.
 
-## 기술 스택
+## 주요 구현
 
-| 영역 | 기술 |
+- **수집·탐지 파이프라인**: 약 12초마다 생기는 블록을 수집해 Kafka로 넘기고, 탐지 엔진이 규칙 6종을 적용합니다. 메시지가 브로커에 기록된 것을 확인한 뒤에만 수집 위치를 올려, 발행 실패로 탐지가 빠지지 않게 했습니다.
+- **분석가 작업 흐름**: 위험도와 대기 시간 순으로 정렬한 작업 큐, 이벤트 상세(탐지 근거·거래·거래 상대·AI 요약·처리 이력), 예외 주소 제안과 승인. 두 사람이 같은 이벤트를 동시에 고치면 늦은 쪽이 충돌 응답을 받습니다(낙관적 잠금).
+- **인증·권한**: JWT와 회전식 리프레시 토큰, 역할 3종의 접근 제어, 로그인·비밀번호 재설정 요청 제한, 감사 로그.
+- **체험 환경 분리**: 둘러보기 세션은 DB 스키마를 따로 써서, 방문자가 무엇을 눌러도 운영 데이터가 바뀌지 않습니다.
+- **AI 분석 서버**: Claude·Gemini·로컬 LLM을 같은 인터페이스로 묶고, 한 모델이 실패하면 다음 모델로 넘어갑니다.
+- **배포 자동화**: `main`에 병합되면 CI 통과 후 이미지 빌드, 홈서버·Cloudflare Workers·Render 배포까지 자동으로 진행합니다. 홈서버는 헬스 체크에 실패하면 이전 버전으로 되돌립니다.
+
+## 문제 해결 사례
+
+운영하면서 겪은 문제를 측정하고 고친 기록입니다. 전체 9건은 [장애 대응 기록](docs/troubleshooting.md)에 있습니다.
+
+| 문제 | 원인 | 해결 | 결과 |
+|---|---|---|---|
+| 조회 API가 150 TPS에서 p95 2.31초, 요청 59건 누락 | 거래 351만 건에서 목록 조회마다 전체 `count(*)` 실행, 통계 매번 재집계 | 전체 개수를 세지 않는 Slice 조회, 통계 10초 캐시 | p95 9.32ms, 500 TPS까지 오류·누락 0건 ([보고서](load-tests/REPORT-2026-11-23.md)) |
+| 분석가 대기 큐가 1,602건까지 증가 | 같은 지갑이 같은 규칙으로 30분마다 새 이벤트 생성 | 종결 전 재탐지는 기존 이벤트에 합치고, 쌓인 중복 병합 | 대기 518건, 같은 사안 중복 0건 |
+| 무료 서버가 깨어나는 데 132.7초 | CPU 0.1개 환경에서 클래스 로딩·검증이 기동 시간의 절반 | 실행 JAR 풀기, 클래스 공유 아카이브(CDS)를 이미지에 포함 | 77.9~82.0초, 메모리 증가 없음 |
+| 새 서버가 뜨지 않았는데 배포 성공으로 표시 | 헬스 체크에 이전 인스턴스가 응답 | 실행 중인 커밋과 인스턴스 시작 시각까지 비교 | 새 인스턴스가 떠야만 성공 |
+
+## 테스트와 품질 관리
+
+- **자동 테스트**: 백엔드 500여 개(H2와 PostgreSQL·Redis 두 환경에서 실행), 프런트엔드 180여 개, Python 서버 260여 개. PR마다 CI에서 모두 실행합니다.
+- **보안 점검**: CodeQL, Trivy(의존성·이미지), OWASP ZAP(실행 중인 앱), Dependabot을 자동으로 돌립니다. 등록된 모든 API를 로그인 없이, 조회자 권한으로 호출해 거절되는지 확인하는 테스트도 둡니다. 범위와 처리 절차는 [보안 점검 문서](docs/security/README.md)에 있습니다.
+- **스키마 변경**: Flyway 마이그레이션으로 관리하고, CI에서 실제 PostgreSQL에 적용해 엔티티와 일치하는지 검증합니다.
+- **운영 확인**: 외부에서 사이트와 백엔드 응답을 주기적으로 확인하고, 홈서버는 매일 DB 백업을 실제로 복원해 검증합니다.
+
+## 화면
+
+| 작업 큐 | 이벤트 상세 |
 |---|---|
-| Backend | Java 21, Spring Boot 4.2, Spring Security, Spring Data JPA, Web3j |
-| Frontend | React 18, TypeScript, Vite, Vitest |
-| AI Server | Python, FastAPI, Pydantic |
-| Database | PostgreSQL 16, H2 |
-| Messaging / Cache | Apache Kafka, Redis |
-| Monitoring | Spring Actuator, Micrometer, Prometheus, Grafana |
-| Infrastructure | Docker, Docker Compose, Nginx, Cloudflare Workers·Tunnel, Render |
+| <img src="docs/images/work-queue.png" alt="분석가 작업 큐 화면"> | <img src="docs/images/event-detail.png" alt="이벤트 상세 화면"> |
+| 담당·미할당 이벤트를 위험 점수와 대기 시간 순으로 정렬합니다. | 탐지 근거, 거래 증거, AI 요약, 처리 이력을 함께 보여줍니다. |
 
-## 부하 테스트
+| 대시보드 | 운영 설정(관리자) |
+|---|---|
+| <img src="docs/images/dashboard.png" alt="운영 대시보드"> | <img src="docs/images/admin.png" alt="운영 설정 개요"> |
 
-거래 351만 건·탐지 이벤트 9.5만 건이 쌓인 로컬 환경에서 k6·JMeter로 조회 API를 검증했습니다.
+## 로컬 실행
 
-| 구간 | 실제 TPS | p95 | p99 | 오류 | Drop |
-|---|---:|---:|---:|---:|---:|
-| 개선 전 150 TPS | 139.47 | 2.31s | 3.18s | 0% | 59 |
-| 개선 후 150 TPS | 149.94 | 9.32ms | 10.71ms | 0% | 0 |
-| 개선 후 500 TPS | 499.65 | 7.31ms | 9.00ms | 0% | 0 |
-
-[상세 결과](load-tests/REPORT-2026-11-23.md) · [실행 방법](load-tests/README.md)
-
-## 빠른 시작
-
-Docker Desktop에서 실행합니다.
+Docker가 설치되어 있으면 한 번에 실행됩니다.
 
 ```bash
-docker compose --profile app up --build -d   # 전체 서비스 실행
-docker compose --profile app down            # 종료
+docker compose --profile app up --build -d
 ```
 
-| 서비스 | 로컬 주소 |
-|---|---|
-| Web UI | http://127.0.0.1:8088 |
-| Backend API | http://127.0.0.1:18080 |
-| Swagger UI | http://127.0.0.1:18080/swagger-ui.html |
-| Grafana · Prometheus | http://127.0.0.1:3000 · http://127.0.0.1:9090 (`--profile monitoring`) |
+Web UI는 http://127.0.0.1:8088, API 문서(Swagger)는 http://127.0.0.1:18080/swagger-ui.html 에서 확인합니다. 환경 변수와 개별 실행 방법은 [실행·설정 문서](docs/operations.md)를 참고하세요.
 
 ## 문서
 
 | 문서 | 내용 |
 |---|---|
 | [시스템 구조](docs/architecture.md) | 처리 흐름, 탐지 규칙과 판단 근거, AI 분석 방식 |
-| [보안 점검](docs/security/README.md) | OWASP Top 10 자동 점검 범위, 실행 시점, 취약점 처리 절차 |
-| [실행·설정·테스트](docs/operations.md) | 환경변수, 운영 설정, 개별 실행과 테스트, CI/CD, 보안 주의사항 |
-| [배포](docs/deployment.md) | 홈서버 운영, Cloudflare Workers·Render 자동 배포, Quick Tunnel 임시 공개, VPS 상시 운영 |
-| [주요 API](docs/api.md) | 전체 API 목록과 역할별 권한 |
-| [장애 대응 기록](docs/troubleshooting.md) | 무료 인프라 운영 중 겪은 문제의 원인·해결·결과 (잠든 서버 깨우기, 배포 검증, DB 이전, AI 모델 교체, 중복 탐지 병합, 기동 시간 단축 등) |
-| [부하 테스트](load-tests/README.md) | k6·JMeter 기반 스모크·점진 부하·정속 TPS 테스트 |
+| [장애 대응 기록](docs/troubleshooting.md) | 운영 중 겪은 문제 9건의 원인·해결·결과 |
+| [부하 테스트](load-tests/README.md) | k6·JMeter 시나리오와 측정 결과 |
+| [보안 점검](docs/security/README.md) | OWASP Top 10 자동 점검 범위와 취약점 처리 절차 |
+| [배포](docs/deployment.md) | 홈서버·Cloudflare Workers·Render 자동 배포 |
+| [실행·설정·테스트](docs/operations.md) | 환경 변수, 운영 설정, 테스트 실행 |
+| [주요 API](docs/api.md) | API 목록과 역할별 권한 |
