@@ -7,6 +7,7 @@
 - 해당 커밋의 `backend`·`frontend`·`ai-analysis` GHCR 이미지를 받아 `compose.yml`의 이미지만 바꾸고 세 컨테이너를 교체합니다. `compose.yml`에 거래 보관 서비스([`archiver`](../archiver/README.md))가 있으면 함께 교체합니다. 홈서버에서 이미지를 빌드하지 않습니다.
 - PostgreSQL·Kafka·Redis는 설정이 그대로라 재생성되지 않습니다.
 - 백엔드와 Web UI 프록시의 `/api/health`가 `UP`이 되지 않으면 이전 `compose.yml`로 되돌립니다.
+- 배포 로그에 교체 전 백엔드 컨테이너의 시작 시각·재시작 횟수·OOM 여부와, 배포 뒤 적용된 스키마 마이그레이션 목록을 남깁니다. 배포와 무관한 재시작이나 빠진 마이그레이션을 Actions 로그에서 확인할 수 있습니다.
 - 비밀값은 홈서버의 `/opt/home-server/secrets/chainwatch/*.env`(root 소유, docker 그룹 읽기 전용)에만 있고 GitHub에는 저장하지 않습니다.
 - 공개 저장소이므로 runner 작업은 `main` Push로 성공한 CI 또는 `main`에서의 수동 실행에서만 동작합니다. 외부 기여자의 PR 워크플로는 모두 승인을 거치도록 설정했습니다.
 
