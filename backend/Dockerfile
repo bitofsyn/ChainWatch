@@ -46,6 +46,11 @@ RUN set -e; \
 RUN useradd --system --no-create-home --shell /usr/sbin/nologin chainwatch
 USER chainwatch
 
+# 이 이미지를 만든 커밋. CD가 넣고, /api/health의 commit으로 나와 홈서버가 실행 중인 버전을 밖에서 확인할 수 있다.
+# 커밋마다 값이 달라지므로 캐시되는 층 뒤에 둔다. Render는 RENDER_GIT_COMMIT을 따로 넣어 주므로 이 값을 쓰지 않는다.
+ARG GIT_COMMIT=unknown
+ENV CHAINWATCH_GIT_COMMIT=$GIT_COMMIT
+
 EXPOSE 8080
 
 HEALTHCHECK --interval=30s --timeout=5s --retries=5 --start-period=40s \
