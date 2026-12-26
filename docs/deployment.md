@@ -1,5 +1,7 @@
 # 배포 가이드
 
+문서만 변경한 커밋은 CD가 성공으로 표시되어도 이미지 게시와 배포 작업이 생략될 수 있습니다. 실제 배포 여부는 CD 실행의 개별 배포 작업 결과에서 확인합니다.
+
 ## 홈서버
 
 홈서버는 `/opt/home-server/chainwatch-deploy/compose.yml`의 `chainwatch-home` 프로젝트로 운영합니다. 아래 VPS 예제의 `docker-compose.prod.yml`과 별도로 관리합니다. GitHub CD는 GHCR에 이미지를 게시한 뒤 홈서버에도 자동으로 배포합니다. 홈서버에 설치한 GitHub Actions self-hosted runner(라벨 `home-server`, `chainwatch-deploy`)가 `Deploy home server` job에서 [`deploy/deploy-home-server.sh`](../deploy/deploy-home-server.sh)를 실행합니다.
