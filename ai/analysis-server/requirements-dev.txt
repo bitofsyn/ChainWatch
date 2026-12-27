@@ -16,9 +16,9 @@ annotated-types==0.8.0 \
     # via
     #   -c requirements.txt
     #   pydantic
-anthropic==2.22.0 \
-    --hash=sha256:0c32bd48c16284937c6965780c13ae0a4116e87c68edb91fe95aad726135d062 \
-    --hash=sha256:333df25d6a10e8aae62fd132ebe2571b2eba141cd13d451c588e2743d60031c4
+anthropic==2.25.0 \
+    --hash=sha256:59470fb899e8312fccb0b63314d97787f8b5ac2b2298cf4c8c21afd29a010f2e \
+    --hash=sha256:9e0c638dd9a94676220197762e23d85757c2e176e58100b8a3d46d1e99dcd6b5
     # via
     #   -c requirements.txt
     #   -r requirements.in
@@ -173,9 +173,9 @@ docstring-parser==0.18.0 \
     # via
     #   -c requirements.txt
     #   anthropic
-fastapi==0.168.3 \
-    --hash=sha256:8e53f25ff06f116f30b2478938bce798b8456b2c0ae0d3ef91939ae423226fcb \
-    --hash=sha256:cf94ae7ed632d1aefcd67c57367eef87550e553be913298775648f731fcc6c02
+fastapi==0.168.4 \
+    --hash=sha256:20f79c987662b83fffef28c71b4893335f5019638e05ab99d9da7c836bed107a \
+    --hash=sha256:93a769d406576581ac037d6f4b6a16f065b6a010f4749175a11a20506cafaf66
     # via
     #   -c requirements.txt
     #   -r requirements.in
