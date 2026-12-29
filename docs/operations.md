@@ -1,5 +1,9 @@
 # 실행·설정·테스트
 
+## CI 결과 확인
+
+Actions에서 확인하려는 커밋 SHA의 CI 실행을 엽니다. 백엔드 기본 테스트와 PostgreSQL·Redis 테스트가 별도 작업이므로, 운영 DB나 캐시 관련 변경은 두 작업의 결과를 함께 확인합니다.
+
 ## 로컬 실행
 
 Docker Desktop이 필요합니다. PostgreSQL, Redis, Kafka, AI 분석 서버, 백엔드, 프런트엔드가 함께 기동됩니다.
