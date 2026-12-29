@@ -1,7 +1,7 @@
 plugins {
     id("java")
     id("jacoco")
-    id("org.springframework.boot") version "4.2.0"
+    id("org.springframework.boot") version "4.2.1"
     id("io.spring.dependency-management") version "1.1.7"
 }
 
@@ -38,7 +38,7 @@ dependencies {
         exclude(group = "software.amazon.awssdk")
     }
     runtimeOnly("io.micrometer:micrometer-registry-prometheus")
-    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.0")
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.1")
     implementation("io.jsonwebtoken:jjwt-api:0.13.0")
     runtimeOnly("io.jsonwebtoken:jjwt-impl:0.13.0")
     runtimeOnly("io.jsonwebtoken:jjwt-jackson:0.13.0")
@@ -46,7 +46,7 @@ dependencies {
     // web3j, kafka-clients 가 가져오는 라이브러리의 보안 패치 버전
     constraints {
         implementation("org.bouncycastle:bcprov-jdk18on:1.87")
-        implementation("org.xerial.snappy:snappy-java:1.1.10.12")
+        implementation("org.xerial.snappy:snappy-java:1.1.10.13")
         implementation("at.yawk.lz4:lz4-java:1.16.0")
         implementation("io.vertx:vertx-core:4.5.38")
     }
